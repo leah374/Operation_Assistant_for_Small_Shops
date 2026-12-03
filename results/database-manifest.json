@@ -1,0 +1,32 @@
+{
+  "table_rows": {
+    "store_profiles": 1,
+    "daily_schedule": 1,
+    "source_watermarks": 360,
+    "external_snapshots": 358,
+    "planned_operations": 144,
+    "campaign_schedule": 16,
+    "supply_commitments": 72,
+    "preorder_commitments": 72,
+    "daily_clarifications": 0,
+    "daily_evidence": 7,
+    "daily_report_versions": 1,
+    "daily_jobs": 1
+  },
+  "all_tables": 31,
+  "model": "deepseek-v4.1-flash-1017",
+  "usage": {
+    "prompt_tokens": 1509,
+    "total_tokens": 1629,
+    "completion_tokens": 120,
+    "prompt_tokens_details": {
+      "cached_tokens": 0,
+      "image_tokens": 0,
+      "text_tokens": 1509
+    },
+    "completion_tokens_details": {
+      "text_tokens": 120
+    }
+  },
+  "nodes": 9
+}

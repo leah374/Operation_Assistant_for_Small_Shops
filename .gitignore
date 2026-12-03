@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+data/*.sqlite3*
+
+# Local execution state
+results/*.guard
+*.log
+.venv/

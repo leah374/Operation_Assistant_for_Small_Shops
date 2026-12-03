@@ -1,0 +1,4405 @@
+{
+  "test": {
+    "executions": 1,
+    "passed": true,
+    "checks": {
+      "ledger_reconciles": true,
+      "all_dimensions_reconcile": true,
+      "future_publications_excluded": true,
+      "forecast_ordered": true,
+      "no_preorder_double_count": true,
+      "evidence_links_resolve": true,
+      "message_delivered": true,
+      "one_model_request": true,
+      "model_output_valid": true
+    },
+    "report_id": "daily_253286084309",
+    "model_status": "ok",
+    "model_attempts": 1,
+    "url": "http://127.0.0.1:18765/daily-data.html?report_id=daily_253286084309"
+  },
+  "report": {
+    "id": "daily_253286084309",
+    "kind": "daily",
+    "family_id": "daily_family_7723984ff5b3",
+    "version": 1,
+    "parent_report_id": null,
+    "scenario": "mixed",
+    "period": "today",
+    "business_date": "2026-12-02",
+    "target_date": "2026-12-03",
+    "created_at": "2026-12-03T18:44:36+08:00",
+    "context": {
+      "report_id": "daily_253286084309",
+      "store_id": "tea_001",
+      "scenario": "mixed",
+      "business_date": "2026-12-02",
+      "target_date": "2026-12-03",
+      "timezone": "Asia/Shanghai",
+      "as_of": "2026-12-02T22:10:00+08:00",
+      "minute": 1330,
+      "period": "today",
+      "metric_id": "store_net_sales_v1",
+      "profile": {
+        "store_id": "tea_001",
+        "name": "青禾茶饮 · 大学城店",
+        "timezone": "Asia/Shanghai",
+        "region": "大学城商圈",
+        "adcode": "demo_area",
+        "opens": 480,
+        "closes": 1320,
+        "channels": "[\"店内收银\",\"自有小程序\",\"美团外卖\",\"抖音到店\"]",
+        "source_mode": "simulated"
+      },
+      "source_mode": "simulated"
+    },
+    "quality": "ok",
+    "quality_note": "截至本次快照，全天交易与退款来源已同步",
+    "status": "completed",
+    "sales": {
+      "tool": "query_sales",
+      "metric": "store_net_sales_v1",
+      "snapshot_id": "mixed:today:1330",
+      "scenario": "mixed",
+      "period": "today",
+      "filters": {},
+      "scope": {
+        "period": "today",
+        "current": [
+          "2026-12-02"
+        ],
+        "samples": [
+          [
+            "2026-11-25"
+          ],
+          [
+            "2026-11-18"
+          ],
+          [
+            "2026-11-11"
+          ],
+          [
+            "2026-11-04"
+          ]
+        ],
+        "start": 480,
+        "end": 1330,
+        "as_of": 1330
+      },
+      "quality": "ok",
+      "watermark": 1330,
+      "baseline_dates": [
+        "2026-11-18"
+      ],
+      "baseline_samples": [
+        {
+          "dates": [
+            "2026-11-25"
+          ],
+          "revenue": 623565
+        },
+        {
+          "dates": [
+            "2026-11-18"
+          ],
+          "revenue": 645780
+        },
+        {
+          "dates": [
+            "2026-11-11"
+          ],
+          "revenue": 641980
+        },
+        {
+          "dates": [
+            "2026-11-04"
+          ],
+          "revenue": 665520
+        }
+      ],
+      "baseline_method": "同星期样本的中位代表日（各维度共享）",
+      "actual": 381990,
+      "baseline": 645780,
+      "delta": -263790,
+      "pct": -0.4084827650283378,
+      "orders": 201,
+      "baseline_orders": 298,
+      "aov": 1900.44776119403,
+      "baseline_aov": 2167.046979865772,
+      "refund": 2945,
+      "baseline_refund": 2945,
+      "dimensions": {
+        "category1": [
+          {
+            "name": "鲜果饮品",
+            "actual": 165645,
+            "baseline": 321935,
+            "delta": -156290,
+            "score": 0.5924788657644339
+          },
+          {
+            "name": "茶乳饮品",
+            "actual": 141840,
+            "baseline": 207460,
+            "delta": -65620,
+            "score": 0.24875848212593352
+          },
+          {
+            "name": "原叶茶",
+            "actual": 44880,
+            "baseline": 72060,
+            "delta": -27180,
+            "score": 0.10303650631183896
+          },
+          {
+            "name": "小食甜点",
+            "actual": 29625,
+            "baseline": 44325,
+            "delta": -14700,
+            "score": 0.0557261457977937
+          }
+        ],
+        "category2": [
+          {
+            "name": "葡萄果茶",
+            "actual": 74435,
+            "baseline": 141260,
+            "delta": -66825,
+            "score": 0.2533265097236438
+          },
+          {
+            "name": "芒果果茶",
+            "actual": 64660,
+            "baseline": 129285,
+            "delta": -64625,
+            "score": 0.24498654232533454
+          },
+          {
+            "name": "轻乳茶",
+            "actual": 69515,
+            "baseline": 111540,
+            "delta": -42025,
+            "score": 0.15931233177906667
+          },
+          {
+            "name": "纯茶",
+            "actual": 44880,
+            "baseline": 72060,
+            "delta": -27180,
+            "score": 0.10303650631183896
+          },
+          {
+            "name": "柠檬果茶",
+            "actual": 26550,
+            "baseline": 51390,
+            "delta": -24840,
+            "score": 0.09416581371545547
+          },
+          {
+            "name": "经典奶茶",
+            "actual": 72325,
+            "baseline": 95920,
+            "delta": -23595,
+            "score": 0.08944615034686683
+          },
+          {
+            "name": "蛋糕",
+            "actual": 29625,
+            "baseline": 44325,
+            "delta": -14700,
+            "score": 0.0557261457977937
+          }
+        ],
+        "product": [
+          {
+            "name": "芝士葡萄",
+            "actual": 41875,
+            "baseline": 76250,
+            "delta": -34375,
+            "score": 0.1303119905985822
+          },
+          {
+            "name": "杨枝甘露",
+            "actual": 28320,
+            "baseline": 61320,
+            "delta": -33000,
+            "score": 0.12509951097463892
+          },
+          {
+            "name": "多肉葡萄",
+            "actual": 32560,
+            "baseline": 65010,
+            "delta": -32450,
+            "score": 0.1230145191250616
+          },
+          {
+            "name": "生椰芒芒",
+            "actual": 36340,
+            "baseline": 67965,
+            "delta": -31625,
+            "score": 0.11988703135069563
+          },
+          {
+            "name": "手打柠檬茶",
+            "actual": 26550,
+            "baseline": 51390,
+            "delta": -24840,
+            "score": 0.09416581371545547
+          },
+          {
+            "name": "白桃轻乳",
+            "actual": 35600,
+            "baseline": 59100,
+            "delta": -23500,
+            "score": 0.08908601539103074
+          },
+          {
+            "name": "桂花轻乳",
+            "actual": 33915,
+            "baseline": 52440,
+            "delta": -18525,
+            "score": 0.07022631638803593
+          },
+          {
+            "name": "迷你蛋糕",
+            "actual": 29625,
+            "baseline": 44325,
+            "delta": -14700,
+            "score": 0.0557261457977937
+          },
+          {
+            "name": "鸭屎香纯茶",
+            "actual": 22440,
+            "baseline": 36600,
+            "delta": -14160,
+            "score": 0.05367906289093597
+          },
+          {
+            "name": "茉莉冷泡",
+            "actual": 22440,
+            "baseline": 35460,
+            "delta": -13020,
+            "score": 0.049357443420902994
+          },
+          {
+            "name": "茉莉奶绿",
+            "actual": 34800,
+            "baseline": 47280,
+            "delta": -12480,
+            "score": 0.04731036051404526
+          },
+          {
+            "name": "黑糖珍珠",
+            "actual": 37525,
+            "baseline": 48640,
+            "delta": -11115,
+            "score": 0.04213578983282156
+          }
+        ],
+        "channel": [
+          {
+            "name": "店内收银",
+            "actual": 146665,
+            "baseline": 292370,
+            "delta": -145705,
+            "score": 0.5523522498957504
+          },
+          {
+            "name": "自有小程序",
+            "actual": 71385,
+            "baseline": 121330,
+            "delta": -49945,
+            "score": 0.18933621441298001
+          },
+          {
+            "name": "抖音到店",
+            "actual": 65500,
+            "baseline": 109640,
+            "delta": -44140,
+            "score": 0.16733007316425944
+          },
+          {
+            "name": "美团外卖",
+            "actual": 98440,
+            "baseline": 122440,
+            "delta": -24000,
+            "score": 0.09098146252701012
+          }
+        ],
+        "fulfillment": [
+          {
+            "name": "现场即取",
+            "actual": 212165,
+            "baseline": 402010,
+            "delta": -189845,
+            "score": 0.7196823230600099
+          },
+          {
+            "name": "到店自提",
+            "actual": 71385,
+            "baseline": 121330,
+            "delta": -49945,
+            "score": 0.18933621441298001
+          },
+          {
+            "name": "外卖配送",
+            "actual": 98440,
+            "baseline": 122440,
+            "delta": -24000,
+            "score": 0.09098146252701012
+          }
+        ],
+        "customer": [
+          {
+            "name": "老客",
+            "actual": 201500,
+            "baseline": 323500,
+            "delta": -122000,
+            "score": 0.46248910117896813
+          },
+          {
+            "name": "新客",
+            "actual": 97090,
+            "baseline": 192280,
+            "delta": -95190,
+            "score": 0.3608552257477539
+          },
+          {
+            "name": "未识别",
+            "actual": 83400,
+            "baseline": 130000,
+            "delta": -46600,
+            "score": 0.17665567307327798
+          }
+        ],
+        "amount_band": [
+          {
+            "name": "¥20–39.99",
+            "actual": 167535,
+            "baseline": 340705,
+            "delta": -173170,
+            "score": 0.6564691610750976
+          },
+          {
+            "name": "¥40–79.99",
+            "actual": 21700,
+            "baseline": 76420,
+            "delta": -54720,
+            "score": 0.20743773456158307
+          },
+          {
+            "name": "低于¥20",
+            "actual": 192755,
+            "baseline": 228655,
+            "delta": -35900,
+            "score": 0.1360931043633193
+          }
+        ],
+        "discount_class": [
+          {
+            "name": "无优惠",
+            "actual": 244100,
+            "baseline": 386800,
+            "delta": -142700,
+            "score": 0.5409606126085144
+          },
+          {
+            "name": "仅其他优惠",
+            "actual": 72390,
+            "baseline": 149340,
+            "delta": -76950,
+            "score": 0.2917093142272262
+          },
+          {
+            "name": "仅团购券",
+            "actual": 65500,
+            "baseline": 109640,
+            "delta": -44140,
+            "score": 0.16733007316425944
+          }
+        ],
+        "business": [
+          {
+            "name": "普通零售",
+            "actual": 344095,
+            "baseline": 555480,
+            "delta": -211385,
+            "score": 0.8013381856780014
+          },
+          {
+            "name": "企业团单",
+            "actual": 23995,
+            "baseline": 74200,
+            "delta": -50205,
+            "score": 0.1903218469236893
+          },
+          {
+            "name": "预订单",
+            "actual": 13900,
+            "baseline": 16100,
+            "delta": -2200,
+            "score": 0.00833996739830926
+          }
+        ],
+        "hour": [
+          {
+            "name": "13:00",
+            "actual": 32745,
+            "baseline": 76530,
+            "delta": -43785,
+            "score": 0.16598430569771408
+          },
+          {
+            "name": "12:00",
+            "actual": 29190,
+            "baseline": 68550,
+            "delta": -39360,
+            "score": 0.1492095985442966
+          },
+          {
+            "name": "14:00",
+            "actual": 24935,
+            "baseline": 63475,
+            "delta": -38540,
+            "score": 0.14610106524129043
+          },
+          {
+            "name": "15:00",
+            "actual": 19910,
+            "baseline": 48280,
+            "delta": -28370,
+            "score": 0.10754767049546989
+          },
+          {
+            "name": "18:00",
+            "actual": 43430,
+            "baseline": 67005,
+            "delta": -23575,
+            "score": 0.08937033246142766
+          },
+          {
+            "name": "19:00",
+            "actual": 38650,
+            "baseline": 57610,
+            "delta": -18960,
+            "score": 0.07187535539633799
+          },
+          {
+            "name": "17:00",
+            "actual": 31390,
+            "baseline": 48460,
+            "delta": -17070,
+            "score": 0.06471056522233595
+          },
+          {
+            "name": "11:00",
+            "actual": 35260,
+            "baseline": 51620,
+            "delta": -16360,
+            "score": 0.062019030289245235
+          },
+          {
+            "name": "16:00",
+            "actual": 22040,
+            "baseline": 38180,
+            "delta": -16140,
+            "score": 0.061185033549414305
+          },
+          {
+            "name": "20:00",
+            "actual": 21830,
+            "baseline": 36500,
+            "delta": -14670,
+            "score": 0.05561241896963494
+          },
+          {
+            "name": "21:00",
+            "actual": 13180,
+            "baseline": 20140,
+            "delta": -6960,
+            "score": 0.026384624132832935
+          },
+          {
+            "name": "10:00",
+            "actual": 30535,
+            "baseline": 30535,
+            "delta": 0,
+            "score": -0.0
+          },
+          {
+            "name": "8:00",
+            "actual": 17155,
+            "baseline": 17155,
+            "delta": 0,
+            "score": -0.0
+          },
+          {
+            "name": "9:00",
+            "actual": 21740,
+            "baseline": 21740,
+            "delta": 0,
+            "score": -0.0
+          }
+        ]
+      },
+      "decomposition": {
+        "order_effect": -197273.49494140036,
+        "aov_effect": -66516.5050585996
+      },
+      "source": "SQLite unified order lines + successful refunds",
+      "sample_ids": [
+        "mixed:2026-12-02:10:0:0",
+        "mixed:2026-12-02:10:0:1",
+        "mixed:2026-12-02:10:1:0",
+        "mixed:2026-12-02:10:10:0",
+        "mixed:2026-12-02:10:11:0",
+        "mixed:2026-12-02:10:12:0",
+        "mixed:2026-12-02:10:12:1",
+        "mixed:2026-12-02:10:13:0"
+      ]
+    },
+    "groups": [
+      {
+        "key": "category1",
+        "label": "一级品类",
+        "rows": [
+          {
+            "name": "鲜果饮品",
+            "actual": 165645,
+            "baseline": 321935,
+            "delta": -156290,
+            "score": 0.5924788657644339
+          },
+          {
+            "name": "茶乳饮品",
+            "actual": 141840,
+            "baseline": 207460,
+            "delta": -65620,
+            "score": 0.24875848212593352
+          }
+        ]
+      },
+      {
+        "key": "category2",
+        "label": "二级品类",
+        "rows": [
+          {
+            "name": "葡萄果茶",
+            "actual": 74435,
+            "baseline": 141260,
+            "delta": -66825,
+            "score": 0.2533265097236438
+          },
+          {
+            "name": "芒果果茶",
+            "actual": 64660,
+            "baseline": 129285,
+            "delta": -64625,
+            "score": 0.24498654232533454
+          }
+        ]
+      },
+      {
+        "key": "channel",
+        "label": "渠道",
+        "rows": [
+          {
+            "name": "店内收银",
+            "actual": 146665,
+            "baseline": 292370,
+            "delta": -145705,
+            "score": 0.5523522498957504
+          }
+        ]
+      },
+      {
+        "key": "fulfillment",
+        "label": "履约方式",
+        "rows": [
+          {
+            "name": "现场即取",
+            "actual": 212165,
+            "baseline": 402010,
+            "delta": -189845,
+            "score": 0.7196823230600099
+          }
+        ]
+      },
+      {
+        "key": "customer",
+        "label": "新老客",
+        "rows": [
+          {
+            "name": "老客",
+            "actual": 201500,
+            "baseline": 323500,
+            "delta": -122000,
+            "score": 0.46248910117896813
+          },
+          {
+            "name": "新客",
+            "actual": 97090,
+            "baseline": 192280,
+            "delta": -95190,
+            "score": 0.3608552257477539
+          }
+        ]
+      },
+      {
+        "key": "amount_band",
+        "label": "订单金额段",
+        "rows": [
+          {
+            "name": "¥20–39.99",
+            "actual": 167535,
+            "baseline": 340705,
+            "delta": -173170,
+            "score": 0.6564691610750976
+          },
+          {
+            "name": "¥40–79.99",
+            "actual": 21700,
+            "baseline": 76420,
+            "delta": -54720,
+            "score": 0.20743773456158307
+          }
+        ]
+      },
+      {
+        "key": "discount_class",
+        "label": "优惠方式",
+        "rows": [
+          {
+            "name": "无优惠",
+            "actual": 244100,
+            "baseline": 386800,
+            "delta": -142700,
+            "score": 0.5409606126085144
+          },
+          {
+            "name": "仅其他优惠",
+            "actual": 72390,
+            "baseline": 149340,
+            "delta": -76950,
+            "score": 0.2917093142272262
+          }
+        ]
+      },
+      {
+        "key": "business",
+        "label": "业务场景",
+        "rows": [
+          {
+            "name": "普通零售",
+            "actual": 344095,
+            "baseline": 555480,
+            "delta": -211385,
+            "score": 0.8013381856780014
+          }
+        ]
+      }
+    ],
+    "contributors": {
+      "groups": [
+        {
+          "key": "category1",
+          "label": "一级品类",
+          "rows": [
+            {
+              "name": "鲜果饮品",
+              "actual": 165645,
+              "baseline": 321935,
+              "delta": -156290,
+              "score": 0.5924788657644339
+            },
+            {
+              "name": "茶乳饮品",
+              "actual": 141840,
+              "baseline": 207460,
+              "delta": -65620,
+              "score": 0.24875848212593352
+            },
+            {
+              "name": "原叶茶",
+              "actual": 44880,
+              "baseline": 72060,
+              "delta": -27180,
+              "score": 0.10303650631183896
+            },
+            {
+              "name": "小食甜点",
+              "actual": 29625,
+              "baseline": 44325,
+              "delta": -14700,
+              "score": 0.0557261457977937
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "鲜果饮品",
+              "actual": 165645,
+              "baseline": 321935,
+              "delta": -156290,
+              "score": 0.5924788657644339
+            },
+            {
+              "name": "茶乳饮品",
+              "actual": 141840,
+              "baseline": 207460,
+              "delta": -65620,
+              "score": 0.24875848212593352
+            }
+          ]
+        },
+        {
+          "key": "category2",
+          "label": "二级品类",
+          "rows": [
+            {
+              "name": "葡萄果茶",
+              "actual": 74435,
+              "baseline": 141260,
+              "delta": -66825,
+              "score": 0.2533265097236438
+            },
+            {
+              "name": "芒果果茶",
+              "actual": 64660,
+              "baseline": 129285,
+              "delta": -64625,
+              "score": 0.24498654232533454
+            },
+            {
+              "name": "轻乳茶",
+              "actual": 69515,
+              "baseline": 111540,
+              "delta": -42025,
+              "score": 0.15931233177906667
+            },
+            {
+              "name": "纯茶",
+              "actual": 44880,
+              "baseline": 72060,
+              "delta": -27180,
+              "score": 0.10303650631183896
+            },
+            {
+              "name": "柠檬果茶",
+              "actual": 26550,
+              "baseline": 51390,
+              "delta": -24840,
+              "score": 0.09416581371545547
+            },
+            {
+              "name": "经典奶茶",
+              "actual": 72325,
+              "baseline": 95920,
+              "delta": -23595,
+              "score": 0.08944615034686683
+            },
+            {
+              "name": "蛋糕",
+              "actual": 29625,
+              "baseline": 44325,
+              "delta": -14700,
+              "score": 0.0557261457977937
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "葡萄果茶",
+              "actual": 74435,
+              "baseline": 141260,
+              "delta": -66825,
+              "score": 0.2533265097236438
+            },
+            {
+              "name": "芒果果茶",
+              "actual": 64660,
+              "baseline": 129285,
+              "delta": -64625,
+              "score": 0.24498654232533454
+            }
+          ]
+        },
+        {
+          "key": "product",
+          "label": "商品",
+          "rows": [
+            {
+              "name": "芝士葡萄",
+              "actual": 41875,
+              "baseline": 76250,
+              "delta": -34375,
+              "score": 0.1303119905985822
+            },
+            {
+              "name": "杨枝甘露",
+              "actual": 28320,
+              "baseline": 61320,
+              "delta": -33000,
+              "score": 0.12509951097463892
+            },
+            {
+              "name": "多肉葡萄",
+              "actual": 32560,
+              "baseline": 65010,
+              "delta": -32450,
+              "score": 0.1230145191250616
+            },
+            {
+              "name": "生椰芒芒",
+              "actual": 36340,
+              "baseline": 67965,
+              "delta": -31625,
+              "score": 0.11988703135069563
+            },
+            {
+              "name": "手打柠檬茶",
+              "actual": 26550,
+              "baseline": 51390,
+              "delta": -24840,
+              "score": 0.09416581371545547
+            },
+            {
+              "name": "白桃轻乳",
+              "actual": 35600,
+              "baseline": 59100,
+              "delta": -23500,
+              "score": 0.08908601539103074
+            },
+            {
+              "name": "桂花轻乳",
+              "actual": 33915,
+              "baseline": 52440,
+              "delta": -18525,
+              "score": 0.07022631638803593
+            },
+            {
+              "name": "迷你蛋糕",
+              "actual": 29625,
+              "baseline": 44325,
+              "delta": -14700,
+              "score": 0.0557261457977937
+            },
+            {
+              "name": "鸭屎香纯茶",
+              "actual": 22440,
+              "baseline": 36600,
+              "delta": -14160,
+              "score": 0.05367906289093597
+            },
+            {
+              "name": "茉莉冷泡",
+              "actual": 22440,
+              "baseline": 35460,
+              "delta": -13020,
+              "score": 0.049357443420902994
+            },
+            {
+              "name": "茉莉奶绿",
+              "actual": 34800,
+              "baseline": 47280,
+              "delta": -12480,
+              "score": 0.04731036051404526
+            },
+            {
+              "name": "黑糖珍珠",
+              "actual": 37525,
+              "baseline": 48640,
+              "delta": -11115,
+              "score": 0.04213578983282156
+            }
+          ],
+          "important_rows": []
+        },
+        {
+          "key": "channel",
+          "label": "渠道",
+          "rows": [
+            {
+              "name": "店内收银",
+              "actual": 146665,
+              "baseline": 292370,
+              "delta": -145705,
+              "score": 0.5523522498957504
+            },
+            {
+              "name": "自有小程序",
+              "actual": 71385,
+              "baseline": 121330,
+              "delta": -49945,
+              "score": 0.18933621441298001
+            },
+            {
+              "name": "抖音到店",
+              "actual": 65500,
+              "baseline": 109640,
+              "delta": -44140,
+              "score": 0.16733007316425944
+            },
+            {
+              "name": "美团外卖",
+              "actual": 98440,
+              "baseline": 122440,
+              "delta": -24000,
+              "score": 0.09098146252701012
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "店内收银",
+              "actual": 146665,
+              "baseline": 292370,
+              "delta": -145705,
+              "score": 0.5523522498957504
+            }
+          ]
+        },
+        {
+          "key": "fulfillment",
+          "label": "履约方式",
+          "rows": [
+            {
+              "name": "现场即取",
+              "actual": 212165,
+              "baseline": 402010,
+              "delta": -189845,
+              "score": 0.7196823230600099
+            },
+            {
+              "name": "到店自提",
+              "actual": 71385,
+              "baseline": 121330,
+              "delta": -49945,
+              "score": 0.18933621441298001
+            },
+            {
+              "name": "外卖配送",
+              "actual": 98440,
+              "baseline": 122440,
+              "delta": -24000,
+              "score": 0.09098146252701012
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "现场即取",
+              "actual": 212165,
+              "baseline": 402010,
+              "delta": -189845,
+              "score": 0.7196823230600099
+            }
+          ]
+        },
+        {
+          "key": "customer",
+          "label": "新老客",
+          "rows": [
+            {
+              "name": "老客",
+              "actual": 201500,
+              "baseline": 323500,
+              "delta": -122000,
+              "score": 0.46248910117896813
+            },
+            {
+              "name": "新客",
+              "actual": 97090,
+              "baseline": 192280,
+              "delta": -95190,
+              "score": 0.3608552257477539
+            },
+            {
+              "name": "未识别",
+              "actual": 83400,
+              "baseline": 130000,
+              "delta": -46600,
+              "score": 0.17665567307327798
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "老客",
+              "actual": 201500,
+              "baseline": 323500,
+              "delta": -122000,
+              "score": 0.46248910117896813
+            },
+            {
+              "name": "新客",
+              "actual": 97090,
+              "baseline": 192280,
+              "delta": -95190,
+              "score": 0.3608552257477539
+            }
+          ]
+        },
+        {
+          "key": "amount_band",
+          "label": "订单金额段",
+          "rows": [
+            {
+              "name": "¥20–39.99",
+              "actual": 167535,
+              "baseline": 340705,
+              "delta": -173170,
+              "score": 0.6564691610750976
+            },
+            {
+              "name": "¥40–79.99",
+              "actual": 21700,
+              "baseline": 76420,
+              "delta": -54720,
+              "score": 0.20743773456158307
+            },
+            {
+              "name": "低于¥20",
+              "actual": 192755,
+              "baseline": 228655,
+              "delta": -35900,
+              "score": 0.1360931043633193
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "¥20–39.99",
+              "actual": 167535,
+              "baseline": 340705,
+              "delta": -173170,
+              "score": 0.6564691610750976
+            },
+            {
+              "name": "¥40–79.99",
+              "actual": 21700,
+              "baseline": 76420,
+              "delta": -54720,
+              "score": 0.20743773456158307
+            }
+          ]
+        },
+        {
+          "key": "discount_class",
+          "label": "优惠方式",
+          "rows": [
+            {
+              "name": "无优惠",
+              "actual": 244100,
+              "baseline": 386800,
+              "delta": -142700,
+              "score": 0.5409606126085144
+            },
+            {
+              "name": "仅其他优惠",
+              "actual": 72390,
+              "baseline": 149340,
+              "delta": -76950,
+              "score": 0.2917093142272262
+            },
+            {
+              "name": "仅团购券",
+              "actual": 65500,
+              "baseline": 109640,
+              "delta": -44140,
+              "score": 0.16733007316425944
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "无优惠",
+              "actual": 244100,
+              "baseline": 386800,
+              "delta": -142700,
+              "score": 0.5409606126085144
+            },
+            {
+              "name": "仅其他优惠",
+              "actual": 72390,
+              "baseline": 149340,
+              "delta": -76950,
+              "score": 0.2917093142272262
+            }
+          ]
+        },
+        {
+          "key": "business",
+          "label": "业务场景",
+          "rows": [
+            {
+              "name": "普通零售",
+              "actual": 344095,
+              "baseline": 555480,
+              "delta": -211385,
+              "score": 0.8013381856780014
+            },
+            {
+              "name": "企业团单",
+              "actual": 23995,
+              "baseline": 74200,
+              "delta": -50205,
+              "score": 0.1903218469236893
+            },
+            {
+              "name": "预订单",
+              "actual": 13900,
+              "baseline": 16100,
+              "delta": -2200,
+              "score": 0.00833996739830926
+            }
+          ],
+          "important_rows": [
+            {
+              "name": "普通零售",
+              "actual": 344095,
+              "baseline": 555480,
+              "delta": -211385,
+              "score": 0.8013381856780014
+            }
+          ]
+        },
+        {
+          "key": "hour",
+          "label": "小时",
+          "rows": [
+            {
+              "name": "13:00",
+              "actual": 32745,
+              "baseline": 76530,
+              "delta": -43785,
+              "score": 0.16598430569771408
+            },
+            {
+              "name": "12:00",
+              "actual": 29190,
+              "baseline": 68550,
+              "delta": -39360,
+              "score": 0.1492095985442966
+            },
+            {
+              "name": "14:00",
+              "actual": 24935,
+              "baseline": 63475,
+              "delta": -38540,
+              "score": 0.14610106524129043
+            },
+            {
+              "name": "15:00",
+              "actual": 19910,
+              "baseline": 48280,
+              "delta": -28370,
+              "score": 0.10754767049546989
+            },
+            {
+              "name": "18:00",
+              "actual": 43430,
+              "baseline": 67005,
+              "delta": -23575,
+              "score": 0.08937033246142766
+            },
+            {
+              "name": "19:00",
+              "actual": 38650,
+              "baseline": 57610,
+              "delta": -18960,
+              "score": 0.07187535539633799
+            },
+            {
+              "name": "17:00",
+              "actual": 31390,
+              "baseline": 48460,
+              "delta": -17070,
+              "score": 0.06471056522233595
+            },
+            {
+              "name": "11:00",
+              "actual": 35260,
+              "baseline": 51620,
+              "delta": -16360,
+              "score": 0.062019030289245235
+            },
+            {
+              "name": "16:00",
+              "actual": 22040,
+              "baseline": 38180,
+              "delta": -16140,
+              "score": 0.061185033549414305
+            },
+            {
+              "name": "20:00",
+              "actual": 21830,
+              "baseline": 36500,
+              "delta": -14670,
+              "score": 0.05561241896963494
+            },
+            {
+              "name": "21:00",
+              "actual": 13180,
+              "baseline": 20140,
+              "delta": -6960,
+              "score": 0.026384624132832935
+            },
+            {
+              "name": "10:00",
+              "actual": 30535,
+              "baseline": 30535,
+              "delta": 0,
+              "score": -0.0
+            },
+            {
+              "name": "8:00",
+              "actual": 17155,
+              "baseline": 17155,
+              "delta": 0,
+              "score": -0.0
+            },
+            {
+              "name": "9:00",
+              "actual": 21740,
+              "baseline": 21740,
+              "delta": 0,
+              "score": -0.0
+            }
+          ],
+          "important_rows": []
+        }
+      ],
+      "top": [
+        {
+          "dimension": "amount_band",
+          "label": "订单金额段",
+          "name": "¥20–39.99",
+          "actual": 167535,
+          "baseline": 340705,
+          "delta": -173170,
+          "score": 0.6564691610750976
+        },
+        {
+          "dimension": "category1",
+          "label": "一级品类",
+          "name": "鲜果饮品",
+          "actual": 165645,
+          "baseline": 321935,
+          "delta": -156290,
+          "score": 0.5924788657644339
+        },
+        {
+          "dimension": "channel",
+          "label": "渠道",
+          "name": "店内收银",
+          "actual": 146665,
+          "baseline": 292370,
+          "delta": -145705,
+          "score": 0.5523522498957504
+        },
+        {
+          "dimension": "customer",
+          "label": "新老客",
+          "name": "老客",
+          "actual": 201500,
+          "baseline": 323500,
+          "delta": -122000,
+          "score": 0.46248910117896813
+        }
+      ],
+      "denominator_delta_fen": -263790,
+      "warning": "不同维度覆盖同一笔收入，贡献不得跨维度累加；变化金额不是因果影响"
+    },
+    "events": {
+      "tool": "get_store_events",
+      "rows": [
+        {
+          "id": "sig1",
+          "scenario": "mixed",
+          "day": "2026-12-02",
+          "start_minute": 720,
+          "end_minute": 960,
+          "available_day": "2026-12-02",
+          "available_minute": 720,
+          "type": "stock_warning",
+          "category": "鲜果饮品",
+          "channel": "全部",
+          "source": "库存账本",
+          "status": "unknown",
+          "payload": {
+            "fact": "原料供应存在待核查风险",
+            "value": null
+          },
+          "aligned": true
+        }
+      ],
+      "missing": [
+        "无记录不代表现场正常",
+        "账面库存不能证明实际可售"
+      ]
+    },
+    "ads": {
+      "tool": "get_ad_performance",
+      "groups": {
+        "plan": [
+          {
+            "name": "招牌轻乳茶",
+            "actual": 118300,
+            "baseline": 182000,
+            "spend": 28700,
+            "baseline_spend": 28700,
+            "impressions": 40600,
+            "clicks": 1540,
+            "conversions": 154,
+            "delta": -63700,
+            "score": 0.5701754385964912,
+            "roas": 4.121951219512195,
+            "ctr": 0.03793103448275862,
+            "cvr": 0.1,
+            "cpc": 18.636363636363637
+          },
+          {
+            "name": "双杯到店券",
+            "actual": 89180,
+            "baseline": 137200,
+            "spend": 23660,
+            "baseline_spend": 23660,
+            "impressions": 35000,
+            "clicks": 1316,
+            "conversions": 98,
+            "delta": -48020,
+            "score": 0.4298245614035088,
+            "roas": 3.769230769230769,
+            "ctr": 0.0376,
+            "cvr": 0.07446808510638298,
+            "cpc": 17.97872340425532
+          }
+        ],
+        "creative": [
+          {
+            "name": "顾客反馈",
+            "actual": 62790,
+            "baseline": 96600,
+            "spend": 14980,
+            "baseline_spend": 14980,
+            "impressions": 21000,
+            "clicks": 798,
+            "conversions": 84,
+            "delta": -33810,
+            "score": 0.3026315789473684,
+            "roas": 4.191588785046729,
+            "ctr": 0.038,
+            "cvr": 0.10526315789473684,
+            "cpc": 18.771929824561404
+          },
+          {
+            "name": "桂花制作",
+            "actual": 55510,
+            "baseline": 85400,
+            "spend": 13720,
+            "baseline_spend": 13720,
+            "impressions": 19600,
+            "clicks": 742,
+            "conversions": 70,
+            "delta": -29890,
+            "score": 0.2675438596491228,
+            "roas": 4.045918367346939,
+            "ctr": 0.03785714285714286,
+            "cvr": 0.09433962264150944,
+            "cpc": 18.49056603773585
+          },
+          {
+            "name": "门店实拍",
+            "actual": 48230,
+            "baseline": 74200,
+            "spend": 12460,
+            "baseline_spend": 12460,
+            "impressions": 18200,
+            "clicks": 686,
+            "conversions": 56,
+            "delta": -25970,
+            "score": 0.2324561403508772,
+            "roas": 3.8707865168539324,
+            "ctr": 0.03769230769230769,
+            "cvr": 0.08163265306122448,
+            "cpc": 18.163265306122447
+          },
+          {
+            "name": "葡萄口播",
+            "actual": 40950,
+            "baseline": 63000,
+            "spend": 11200,
+            "baseline_spend": 11200,
+            "impressions": 16800,
+            "clicks": 630,
+            "conversions": 42,
+            "delta": -22050,
+            "score": 0.19736842105263158,
+            "roas": 3.65625,
+            "ctr": 0.0375,
+            "cvr": 0.06666666666666667,
+            "cpc": 17.77777777777778
+          }
+        ]
+      },
+      "cutoff": 1320,
+      "period": "today",
+      "scope": {
+        "period": "today",
+        "current": [
+          "2026-12-02"
+        ],
+        "samples": [
+          [
+            "2026-11-25"
+          ],
+          [
+            "2026-11-18"
+          ],
+          [
+            "2026-11-11"
+          ],
+          [
+            "2026-11-04"
+          ]
+        ],
+        "start": 480,
+        "end": 1330,
+        "as_of": 1330
+      },
+      "metric": "platform_attributed_voucher_sales",
+      "mapped_to_store": false,
+      "source": "模拟广告报表",
+      "note": "完整小时、前一同星期/等长周期对比；点击后7天归因售券额，不能直接作为门店收入或因果增量"
+    },
+    "operations": {
+      "planned_operations": [
+        {
+          "id": "plan:mixed:2026-12-03:hours",
+          "scenario": "mixed",
+          "target_day": "2026-12-03",
+          "kind": "hours",
+          "category": "全部",
+          "channel": "全部",
+          "starts": 480,
+          "ends": 1320,
+          "status": "confirmed",
+          "known_at": "2026-12-02T18:00:00+08:00",
+          "payload": {
+            "fact": "计划08:00—22:00营业",
+            "opens": 480,
+            "closes": 1320
+          }
+        },
+        {
+          "id": "plan:mixed:2026-12-03:staff",
+          "scenario": "mixed",
+          "target_day": "2026-12-03",
+          "kind": "staffing",
+          "category": "全部",
+          "channel": "全部",
+          "starts": 660,
+          "ends": 1080,
+          "status": "confirmed",
+          "known_at": "2026-12-02T18:00:00+08:00",
+          "payload": {
+            "fact": "午后计划3人值班，实际到岗营业前确认",
+            "planned_people": 3,
+            "actual_attendance": null
+          }
+        }
+      ],
+      "campaign_schedule": [],
+      "supply_commitments": [
+        {
+          "id": "delivery:mixed:2026-12-03:grape",
+          "scenario": "mixed",
+          "target_day": "2026-12-03",
+          "ingredient": "葡萄果粒",
+          "quantity": 5000.0,
+          "unit": "g",
+          "due_minute": 630,
+          "status": "awaiting_confirmation",
+          "known_at": "2026-12-02T18:00:00+08:00",
+          "payload": {
+            "fact": "葡萄果粒补货计划10:30到店",
+            "on_hand": null,
+            "is_physical_count": false
+          }
+        }
+      ],
+      "preorder_commitments": [
+        {
+          "id": "preorder:mixed:2026-12-03",
+          "scenario": "mixed",
+          "fulfill_day": "2026-12-03",
+          "fulfill_minute": 720,
+          "status": "confirmed",
+          "units": 12,
+          "paid_fen": 18000,
+          "payment_day": "2026-12-02",
+          "known_at": "2026-12-02T18:00:00+08:00",
+          "payload": {
+            "fact": "企业预订12份，已提前支付；履约需备料，但不能再次增加明日销售额",
+            "represented_in_sales": false,
+            "record_type": "capacity_reservation_only"
+          }
+        }
+      ],
+      "preorders_add_to_forecast": false,
+      "note": "预订只用于履约和备料提醒；已提前支付金额不重复加进目标日销售额预测；未确认补货不作为已到货"
+    },
+    "external": {
+      "events": [
+        {
+          "id": "ext:mixed:2026-12-03:calendar",
+          "scenario": "mixed",
+          "kind": "calendar",
+          "target_day": "2026-12-03",
+          "region": "大学城商圈",
+          "starts": 0,
+          "ends": 1440,
+          "published_at": "2026-12-02T18:00:00+08:00",
+          "fetched_at": "2026-12-02T18:00:00+08:00",
+          "verification": "simulated_calendar",
+          "quality": "ok",
+          "source_name": "模拟营业日历",
+          "source_url": null,
+          "payload": {
+            "fact": "普通工作日；学校临时安排未确认",
+            "weekday": 3,
+            "is_weekend": false,
+            "holiday_status": "none_in_demo_calendar",
+            "school_calendar": "unknown"
+          }
+        },
+        {
+          "id": "ext:mixed:2026-12-03:district",
+          "scenario": "mixed",
+          "kind": "district",
+          "target_day": "2026-12-03",
+          "region": "大学城商圈",
+          "starts": 1020,
+          "ends": 1200,
+          "published_at": "2026-12-02T18:00:00+08:00",
+          "fetched_at": "2026-12-02T18:00:00+08:00",
+          "verification": "simulated_organizer_notice",
+          "quality": "ok",
+          "source_name": "模拟园区主办方公告",
+          "source_url": null,
+          "payload": {
+            "fact": "园区17:00—20:00有社团市集，距门店约400米",
+            "distance_m": 400,
+            "attendance": null
+          }
+        },
+        {
+          "id": "ext:mixed:2026-12-03:weather",
+          "scenario": "mixed",
+          "kind": "weather",
+          "target_day": "2026-12-03",
+          "region": "大学城商圈",
+          "starts": 660,
+          "ends": 1080,
+          "published_at": "2026-12-02T18:00:00+08:00",
+          "fetched_at": "2026-12-02T18:00:00+08:00",
+          "verification": "simulated_forecast",
+          "quality": "ok",
+          "source_name": "模拟天气预报",
+          "source_url": null,
+          "payload": {
+            "fact": "午后有降雨预报，营业前需复查",
+            "temperature_min_c": 15,
+            "temperature_max_c": 23,
+            "rain_probability": 0.75,
+            "rain_mm": 4,
+            "is_forecast": true
+          }
+        }
+      ],
+      "sources": [
+        {
+          "kind": "weather",
+          "status": "available",
+          "mode": "simulated_snapshot"
+        },
+        {
+          "kind": "calendar",
+          "status": "available",
+          "mode": "simulated_snapshot"
+        },
+        {
+          "kind": "district",
+          "status": "available",
+          "mode": "simulated_snapshot"
+        },
+        {
+          "kind": "competitor",
+          "status": "missing",
+          "mode": "simulated_snapshot"
+        }
+      ],
+      "missing_is_not_absence": true,
+      "note": "来源全部模拟；只使用当晚已发布版本，不联网伪装抓取，不把天气预报当实际天气"
+    },
+    "forecast": {
+      "method_version": "same_weekday_median_v1",
+      "target_date": "2026-12-03",
+      "metric_id": "store_net_sales_v1",
+      "training_days": [
+        {
+          "day": "2026-10-08",
+          "weekday": 3,
+          "net_fen": 643480
+        },
+        {
+          "day": "2026-10-15",
+          "weekday": 3,
+          "net_fen": 665520
+        },
+        {
+          "day": "2026-10-22",
+          "weekday": 3,
+          "net_fen": 641980
+        },
+        {
+          "day": "2026-10-29",
+          "weekday": 3,
+          "net_fen": 645780
+        },
+        {
+          "day": "2026-11-05",
+          "weekday": 3,
+          "net_fen": 623565
+        },
+        {
+          "day": "2026-11-12",
+          "weekday": 3,
+          "net_fen": 643480
+        },
+        {
+          "day": "2026-11-19",
+          "weekday": 3,
+          "net_fen": 665520
+        },
+        {
+          "day": "2026-11-26",
+          "weekday": 3,
+          "net_fen": 641980
+        }
+      ],
+      "feature_as_of": "2026-12-02T22:10:00+08:00",
+      "adjustments": [],
+      "backtest": {
+        "method": "walk_forward_prior_days_only",
+        "samples": 42,
+        "mae_fen": 11089
+      },
+      "limitations": [
+        "历史合成数据仅验证工作流，不证明真实预测准确性",
+        "天气/活动未拟合系数，不增减数值预测",
+        "预订不加总；原料用量不是实物余量",
+        "区间为历史经验范围，不承诺概率覆盖率"
+      ],
+      "basis": "最近至多8个同星期完整营业日中位数；滚动回测绝对误差80%分位；最小范围为基线±10%",
+      "status": "baseline_with_range",
+      "point_fen": 643480,
+      "low_fen": 579132,
+      "high_fen": 707828,
+      "text": "明日同口径销售额基线¥6,435，历史经验范围¥5,791—¥7,078；天气与活动尚未计入数值调整。"
+    },
+    "evidence_links": [
+      {
+        "id": "daily_253286084309:daily_sales",
+        "kind": "daily_sales",
+        "label": "统一净销售额、完整性、共享比较基线",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309%3Adaily_sales"
+      },
+      {
+        "id": "daily_253286084309:daily_contributors",
+        "kind": "daily_contributors",
+        "label": "绝对金额贡献排序及抵消项；跨维度不可加总",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309%3Adaily_contributors"
+      },
+      {
+        "id": "daily_253286084309:daily_internal",
+        "kind": "daily_internal",
+        "label": "当天经营与店主事实、独立广告报表",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309%3Adaily_internal"
+      },
+      {
+        "id": "daily_253286084309:tomorrow_operations",
+        "kind": "tomorrow_operations",
+        "label": "截至报告时已知的营业、排班、补货、活动和履约预订",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309%3Atomorrow_operations"
+      },
+      {
+        "id": "daily_253286084309:tomorrow_external",
+        "kind": "tomorrow_external",
+        "label": "已发布天气、日历、商圈与竞品快照及来源状态",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309%3Atomorrow_external"
+      },
+      {
+        "id": "daily_253286084309:revenue_forecast",
+        "kind": "revenue_forecast",
+        "label": "历史同星期中位数与滚动回测经验误差；不使用LLM计算金额",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309%3Arevenue_forecast"
+      },
+      {
+        "id": "daily_253286084309:ledger",
+        "kind": "ledger",
+        "label": "冻结交易行（原始订单明细）",
+        "url": "/daily-data.html?report_id=daily_253286084309&evidence_id=daily_253286084309:ledger"
+      }
+    ],
+    "trace": [
+      {
+        "tool": "daily_sales",
+        "arguments": {},
+        "status": "ok",
+        "elapsed_ms": 30.92,
+        "evidence_id": "daily_253286084309:daily_sales",
+        "result": {
+          "sales": {
+            "tool": "query_sales",
+            "metric": "store_net_sales_v1",
+            "snapshot_id": "mixed:today:1330",
+            "scenario": "mixed",
+            "period": "today",
+            "filters": {},
+            "scope": {
+              "period": "today",
+              "current": [
+                "2026-12-02"
+              ],
+              "samples": [
+                [
+                  "2026-11-25"
+                ],
+                [
+                  "2026-11-18"
+                ],
+                [
+                  "2026-11-11"
+                ],
+                [
+                  "2026-11-04"
+                ]
+              ],
+              "start": 480,
+              "end": 1330,
+              "as_of": 1330
+            },
+            "quality": "ok",
+            "watermark": 1330,
+            "baseline_dates": [
+              "2026-11-18"
+            ],
+            "baseline_samples": [
+              {
+                "dates": [
+                  "2026-11-25"
+                ],
+                "revenue": 623565
+              },
+              {
+                "dates": [
+                  "2026-11-18"
+                ],
+                "revenue": 645780
+              },
+              {
+                "dates": [
+                  "2026-11-11"
+                ],
+                "revenue": 641980
+              },
+              {
+                "dates": [
+                  "2026-11-04"
+                ],
+                "revenue": 665520
+              }
+            ],
+            "baseline_method": "同星期样本的中位代表日（各维度共享）",
+            "actual": 381990,
+            "baseline": 645780,
+            "delta": -263790,
+            "pct": -0.4084827650283378,
+            "orders": 201,
+            "baseline_orders": 298,
+            "aov": 1900.44776119403,
+            "baseline_aov": 2167.046979865772,
+            "refund": 2945,
+            "baseline_refund": 2945,
+            "dimensions": {
+              "category1": [
+                {
+                  "name": "鲜果饮品",
+                  "actual": 165645,
+                  "baseline": 321935,
+                  "delta": -156290,
+                  "score": 0.5924788657644339
+                },
+                {
+                  "name": "茶乳饮品",
+                  "actual": 141840,
+                  "baseline": 207460,
+                  "delta": -65620,
+                  "score": 0.24875848212593352
+                },
+                {
+                  "name": "原叶茶",
+                  "actual": 44880,
+                  "baseline": 72060,
+                  "delta": -27180,
+                  "score": 0.10303650631183896
+                },
+                {
+                  "name": "小食甜点",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                }
+              ],
+              "category2": [
+                {
+                  "name": "葡萄果茶",
+                  "actual": 74435,
+                  "baseline": 141260,
+                  "delta": -66825,
+                  "score": 0.2533265097236438
+                },
+                {
+                  "name": "芒果果茶",
+                  "actual": 64660,
+                  "baseline": 129285,
+                  "delta": -64625,
+                  "score": 0.24498654232533454
+                },
+                {
+                  "name": "轻乳茶",
+                  "actual": 69515,
+                  "baseline": 111540,
+                  "delta": -42025,
+                  "score": 0.15931233177906667
+                },
+                {
+                  "name": "纯茶",
+                  "actual": 44880,
+                  "baseline": 72060,
+                  "delta": -27180,
+                  "score": 0.10303650631183896
+                },
+                {
+                  "name": "柠檬果茶",
+                  "actual": 26550,
+                  "baseline": 51390,
+                  "delta": -24840,
+                  "score": 0.09416581371545547
+                },
+                {
+                  "name": "经典奶茶",
+                  "actual": 72325,
+                  "baseline": 95920,
+                  "delta": -23595,
+                  "score": 0.08944615034686683
+                },
+                {
+                  "name": "蛋糕",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                }
+              ],
+              "product": [
+                {
+                  "name": "芝士葡萄",
+                  "actual": 41875,
+                  "baseline": 76250,
+                  "delta": -34375,
+                  "score": 0.1303119905985822
+                },
+                {
+                  "name": "杨枝甘露",
+                  "actual": 28320,
+                  "baseline": 61320,
+                  "delta": -33000,
+                  "score": 0.12509951097463892
+                },
+                {
+                  "name": "多肉葡萄",
+                  "actual": 32560,
+                  "baseline": 65010,
+                  "delta": -32450,
+                  "score": 0.1230145191250616
+                },
+                {
+                  "name": "生椰芒芒",
+                  "actual": 36340,
+                  "baseline": 67965,
+                  "delta": -31625,
+                  "score": 0.11988703135069563
+                },
+                {
+                  "name": "手打柠檬茶",
+                  "actual": 26550,
+                  "baseline": 51390,
+                  "delta": -24840,
+                  "score": 0.09416581371545547
+                },
+                {
+                  "name": "白桃轻乳",
+                  "actual": 35600,
+                  "baseline": 59100,
+                  "delta": -23500,
+                  "score": 0.08908601539103074
+                },
+                {
+                  "name": "桂花轻乳",
+                  "actual": 33915,
+                  "baseline": 52440,
+                  "delta": -18525,
+                  "score": 0.07022631638803593
+                },
+                {
+                  "name": "迷你蛋糕",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                },
+                {
+                  "name": "鸭屎香纯茶",
+                  "actual": 22440,
+                  "baseline": 36600,
+                  "delta": -14160,
+                  "score": 0.05367906289093597
+                },
+                {
+                  "name": "茉莉冷泡",
+                  "actual": 22440,
+                  "baseline": 35460,
+                  "delta": -13020,
+                  "score": 0.049357443420902994
+                },
+                {
+                  "name": "茉莉奶绿",
+                  "actual": 34800,
+                  "baseline": 47280,
+                  "delta": -12480,
+                  "score": 0.04731036051404526
+                },
+                {
+                  "name": "黑糖珍珠",
+                  "actual": 37525,
+                  "baseline": 48640,
+                  "delta": -11115,
+                  "score": 0.04213578983282156
+                }
+              ],
+              "channel": [
+                {
+                  "name": "店内收银",
+                  "actual": 146665,
+                  "baseline": 292370,
+                  "delta": -145705,
+                  "score": 0.5523522498957504
+                },
+                {
+                  "name": "自有小程序",
+                  "actual": 71385,
+                  "baseline": 121330,
+                  "delta": -49945,
+                  "score": 0.18933621441298001
+                },
+                {
+                  "name": "抖音到店",
+                  "actual": 65500,
+                  "baseline": 109640,
+                  "delta": -44140,
+                  "score": 0.16733007316425944
+                },
+                {
+                  "name": "美团外卖",
+                  "actual": 98440,
+                  "baseline": 122440,
+                  "delta": -24000,
+                  "score": 0.09098146252701012
+                }
+              ],
+              "fulfillment": [
+                {
+                  "name": "现场即取",
+                  "actual": 212165,
+                  "baseline": 402010,
+                  "delta": -189845,
+                  "score": 0.7196823230600099
+                },
+                {
+                  "name": "到店自提",
+                  "actual": 71385,
+                  "baseline": 121330,
+                  "delta": -49945,
+                  "score": 0.18933621441298001
+                },
+                {
+                  "name": "外卖配送",
+                  "actual": 98440,
+                  "baseline": 122440,
+                  "delta": -24000,
+                  "score": 0.09098146252701012
+                }
+              ],
+              "customer": [
+                {
+                  "name": "老客",
+                  "actual": 201500,
+                  "baseline": 323500,
+                  "delta": -122000,
+                  "score": 0.46248910117896813
+                },
+                {
+                  "name": "新客",
+                  "actual": 97090,
+                  "baseline": 192280,
+                  "delta": -95190,
+                  "score": 0.3608552257477539
+                },
+                {
+                  "name": "未识别",
+                  "actual": 83400,
+                  "baseline": 130000,
+                  "delta": -46600,
+                  "score": 0.17665567307327798
+                }
+              ],
+              "amount_band": [
+                {
+                  "name": "¥20–39.99",
+                  "actual": 167535,
+                  "baseline": 340705,
+                  "delta": -173170,
+                  "score": 0.6564691610750976
+                },
+                {
+                  "name": "¥40–79.99",
+                  "actual": 21700,
+                  "baseline": 76420,
+                  "delta": -54720,
+                  "score": 0.20743773456158307
+                },
+                {
+                  "name": "低于¥20",
+                  "actual": 192755,
+                  "baseline": 228655,
+                  "delta": -35900,
+                  "score": 0.1360931043633193
+                }
+              ],
+              "discount_class": [
+                {
+                  "name": "无优惠",
+                  "actual": 244100,
+                  "baseline": 386800,
+                  "delta": -142700,
+                  "score": 0.5409606126085144
+                },
+                {
+                  "name": "仅其他优惠",
+                  "actual": 72390,
+                  "baseline": 149340,
+                  "delta": -76950,
+                  "score": 0.2917093142272262
+                },
+                {
+                  "name": "仅团购券",
+                  "actual": 65500,
+                  "baseline": 109640,
+                  "delta": -44140,
+                  "score": 0.16733007316425944
+                }
+              ],
+              "business": [
+                {
+                  "name": "普通零售",
+                  "actual": 344095,
+                  "baseline": 555480,
+                  "delta": -211385,
+                  "score": 0.8013381856780014
+                },
+                {
+                  "name": "企业团单",
+                  "actual": 23995,
+                  "baseline": 74200,
+                  "delta": -50205,
+                  "score": 0.1903218469236893
+                },
+                {
+                  "name": "预订单",
+                  "actual": 13900,
+                  "baseline": 16100,
+                  "delta": -2200,
+                  "score": 0.00833996739830926
+                }
+              ],
+              "hour": [
+                {
+                  "name": "13:00",
+                  "actual": 32745,
+                  "baseline": 76530,
+                  "delta": -43785,
+                  "score": 0.16598430569771408
+                },
+                {
+                  "name": "12:00",
+                  "actual": 29190,
+                  "baseline": 68550,
+                  "delta": -39360,
+                  "score": 0.1492095985442966
+                },
+                {
+                  "name": "14:00",
+                  "actual": 24935,
+                  "baseline": 63475,
+                  "delta": -38540,
+                  "score": 0.14610106524129043
+                },
+                {
+                  "name": "15:00",
+                  "actual": 19910,
+                  "baseline": 48280,
+                  "delta": -28370,
+                  "score": 0.10754767049546989
+                },
+                {
+                  "name": "18:00",
+                  "actual": 43430,
+                  "baseline": 67005,
+                  "delta": -23575,
+                  "score": 0.08937033246142766
+                },
+                {
+                  "name": "19:00",
+                  "actual": 38650,
+                  "baseline": 57610,
+                  "delta": -18960,
+                  "score": 0.07187535539633799
+                },
+                {
+                  "name": "17:00",
+                  "actual": 31390,
+                  "baseline": 48460,
+                  "delta": -17070,
+                  "score": 0.06471056522233595
+                },
+                {
+                  "name": "11:00",
+                  "actual": 35260,
+                  "baseline": 51620,
+                  "delta": -16360,
+                  "score": 0.062019030289245235
+                },
+                {
+                  "name": "16:00",
+                  "actual": 22040,
+                  "baseline": 38180,
+                  "delta": -16140,
+                  "score": 0.061185033549414305
+                },
+                {
+                  "name": "20:00",
+                  "actual": 21830,
+                  "baseline": 36500,
+                  "delta": -14670,
+                  "score": 0.05561241896963494
+                },
+                {
+                  "name": "21:00",
+                  "actual": 13180,
+                  "baseline": 20140,
+                  "delta": -6960,
+                  "score": 0.026384624132832935
+                },
+                {
+                  "name": "10:00",
+                  "actual": 30535,
+                  "baseline": 30535,
+                  "delta": 0,
+                  "score": -0.0
+                },
+                {
+                  "name": "8:00",
+                  "actual": 17155,
+                  "baseline": 17155,
+                  "delta": 0,
+                  "score": -0.0
+                },
+                {
+                  "name": "9:00",
+                  "actual": 21740,
+                  "baseline": 21740,
+                  "delta": 0,
+                  "score": -0.0
+                }
+              ]
+            },
+            "decomposition": {
+              "order_effect": -197273.49494140036,
+              "aov_effect": -66516.5050585996
+            },
+            "source": "SQLite unified order lines + successful refunds",
+            "sample_ids": [
+              "mixed:2026-12-02:10:0:0",
+              "mixed:2026-12-02:10:0:1",
+              "mixed:2026-12-02:10:1:0",
+              "mixed:2026-12-02:10:10:0",
+              "mixed:2026-12-02:10:11:0",
+              "mixed:2026-12-02:10:12:0",
+              "mixed:2026-12-02:10:12:1",
+              "mixed:2026-12-02:10:13:0"
+            ]
+          },
+          "source_watermarks": [
+            {
+              "id": "watermark:mixed:2026-12-02:pos",
+              "scenario": "mixed",
+              "day": "2026-12-02",
+              "source": "pos",
+              "complete_through": 1320,
+              "available_minute": 0,
+              "quality": "ok",
+              "coverage": 1.0
+            },
+            {
+              "id": "watermark:mixed:2026-12-02:miniapp",
+              "scenario": "mixed",
+              "day": "2026-12-02",
+              "source": "miniapp",
+              "complete_through": 1320,
+              "available_minute": 0,
+              "quality": "ok",
+              "coverage": 1.0
+            },
+            {
+              "id": "watermark:mixed:2026-12-02:delivery",
+              "scenario": "mixed",
+              "day": "2026-12-02",
+              "source": "delivery",
+              "complete_through": 1320,
+              "available_minute": 0,
+              "quality": "ok",
+              "coverage": 1.0
+            },
+            {
+              "id": "watermark:mixed:2026-12-02:douyin",
+              "scenario": "mixed",
+              "day": "2026-12-02",
+              "source": "douyin",
+              "complete_through": 1320,
+              "available_minute": 0,
+              "quality": "ok",
+              "coverage": 1.0
+            },
+            {
+              "id": "watermark:mixed:2026-12-02:refunds",
+              "scenario": "mixed",
+              "day": "2026-12-02",
+              "source": "refunds",
+              "complete_through": 1320,
+              "available_minute": 0,
+              "quality": "ok",
+              "coverage": 1.0
+            }
+          ],
+          "quality": "ok",
+          "is_closed": true,
+          "status_note": "截至本次快照，全天交易与退款来源已同步",
+          "refund_policy": "截至观察时点已知成功退款；后续退款到账可修订历史，不代表最终结算",
+          "simulated": true
+        }
+      },
+      {
+        "tool": "daily_contributors",
+        "arguments": {
+          "sales": {
+            "tool": "query_sales",
+            "metric": "store_net_sales_v1",
+            "snapshot_id": "mixed:today:1330",
+            "scenario": "mixed",
+            "period": "today",
+            "filters": {},
+            "scope": {
+              "period": "today",
+              "current": [
+                "2026-12-02"
+              ],
+              "samples": [
+                [
+                  "2026-11-25"
+                ],
+                [
+                  "2026-11-18"
+                ],
+                [
+                  "2026-11-11"
+                ],
+                [
+                  "2026-11-04"
+                ]
+              ],
+              "start": 480,
+              "end": 1330,
+              "as_of": 1330
+            },
+            "quality": "ok",
+            "watermark": 1330,
+            "baseline_dates": [
+              "2026-11-18"
+            ],
+            "baseline_samples": [
+              {
+                "dates": [
+                  "2026-11-25"
+                ],
+                "revenue": 623565
+              },
+              {
+                "dates": [
+                  "2026-11-18"
+                ],
+                "revenue": 645780
+              },
+              {
+                "dates": [
+                  "2026-11-11"
+                ],
+                "revenue": 641980
+              },
+              {
+                "dates": [
+                  "2026-11-04"
+                ],
+                "revenue": 665520
+              }
+            ],
+            "baseline_method": "同星期样本的中位代表日（各维度共享）",
+            "actual": 381990,
+            "baseline": 645780,
+            "delta": -263790,
+            "pct": -0.4084827650283378,
+            "orders": 201,
+            "baseline_orders": 298,
+            "aov": 1900.44776119403,
+            "baseline_aov": 2167.046979865772,
+            "refund": 2945,
+            "baseline_refund": 2945,
+            "dimensions": {
+              "category1": [
+                {
+                  "name": "鲜果饮品",
+                  "actual": 165645,
+                  "baseline": 321935,
+                  "delta": -156290,
+                  "score": 0.5924788657644339
+                },
+                {
+                  "name": "茶乳饮品",
+                  "actual": 141840,
+                  "baseline": 207460,
+                  "delta": -65620,
+                  "score": 0.24875848212593352
+                },
+                {
+                  "name": "原叶茶",
+                  "actual": 44880,
+                  "baseline": 72060,
+                  "delta": -27180,
+                  "score": 0.10303650631183896
+                },
+                {
+                  "name": "小食甜点",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                }
+              ],
+              "category2": [
+                {
+                  "name": "葡萄果茶",
+                  "actual": 74435,
+                  "baseline": 141260,
+                  "delta": -66825,
+                  "score": 0.2533265097236438
+                },
+                {
+                  "name": "芒果果茶",
+                  "actual": 64660,
+                  "baseline": 129285,
+                  "delta": -64625,
+                  "score": 0.24498654232533454
+                },
+                {
+                  "name": "轻乳茶",
+                  "actual": 69515,
+                  "baseline": 111540,
+                  "delta": -42025,
+                  "score": 0.15931233177906667
+                },
+                {
+                  "name": "纯茶",
+                  "actual": 44880,
+                  "baseline": 72060,
+                  "delta": -27180,
+                  "score": 0.10303650631183896
+                },
+                {
+                  "name": "柠檬果茶",
+                  "actual": 26550,
+                  "baseline": 51390,
+                  "delta": -24840,
+                  "score": 0.09416581371545547
+                },
+                {
+                  "name": "经典奶茶",
+                  "actual": 72325,
+                  "baseline": 95920,
+                  "delta": -23595,
+                  "score": 0.08944615034686683
+                },
+                {
+                  "name": "蛋糕",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                }
+              ],
+              "product": [
+                {
+                  "name": "芝士葡萄",
+                  "actual": 41875,
+                  "baseline": 76250,
+                  "delta": -34375,
+                  "score": 0.1303119905985822
+                },
+                {
+                  "name": "杨枝甘露",
+                  "actual": 28320,
+                  "baseline": 61320,
+                  "delta": -33000,
+                  "score": 0.12509951097463892
+                },
+                {
+                  "name": "多肉葡萄",
+                  "actual": 32560,
+                  "baseline": 65010,
+                  "delta": -32450,
+                  "score": 0.1230145191250616
+                },
+                {
+                  "name": "生椰芒芒",
+                  "actual": 36340,
+                  "baseline": 67965,
+                  "delta": -31625,
+                  "score": 0.11988703135069563
+                },
+                {
+                  "name": "手打柠檬茶",
+                  "actual": 26550,
+                  "baseline": 51390,
+                  "delta": -24840,
+                  "score": 0.09416581371545547
+                },
+                {
+                  "name": "白桃轻乳",
+                  "actual": 35600,
+                  "baseline": 59100,
+                  "delta": -23500,
+                  "score": 0.08908601539103074
+                },
+                {
+                  "name": "桂花轻乳",
+                  "actual": 33915,
+                  "baseline": 52440,
+                  "delta": -18525,
+                  "score": 0.07022631638803593
+                },
+                {
+                  "name": "迷你蛋糕",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                },
+                {
+                  "name": "鸭屎香纯茶",
+                  "actual": 22440,
+                  "baseline": 36600,
+                  "delta": -14160,
+                  "score": 0.05367906289093597
+                },
+                {
+                  "name": "茉莉冷泡",
+                  "actual": 22440,
+                  "baseline": 35460,
+                  "delta": -13020,
+                  "score": 0.049357443420902994
+                },
+                {
+                  "name": "茉莉奶绿",
+                  "actual": 34800,
+                  "baseline": 47280,
+                  "delta": -12480,
+                  "score": 0.04731036051404526
+                },
+                {
+                  "name": "黑糖珍珠",
+                  "actual": 37525,
+                  "baseline": 48640,
+                  "delta": -11115,
+                  "score": 0.04213578983282156
+                }
+              ],
+              "channel": [
+                {
+                  "name": "店内收银",
+                  "actual": 146665,
+                  "baseline": 292370,
+                  "delta": -145705,
+                  "score": 0.5523522498957504
+                },
+                {
+                  "name": "自有小程序",
+                  "actual": 71385,
+                  "baseline": 121330,
+                  "delta": -49945,
+                  "score": 0.18933621441298001
+                },
+                {
+                  "name": "抖音到店",
+                  "actual": 65500,
+                  "baseline": 109640,
+                  "delta": -44140,
+                  "score": 0.16733007316425944
+                },
+                {
+                  "name": "美团外卖",
+                  "actual": 98440,
+                  "baseline": 122440,
+                  "delta": -24000,
+                  "score": 0.09098146252701012
+                }
+              ],
+              "fulfillment": [
+                {
+                  "name": "现场即取",
+                  "actual": 212165,
+                  "baseline": 402010,
+                  "delta": -189845,
+                  "score": 0.7196823230600099
+                },
+                {
+                  "name": "到店自提",
+                  "actual": 71385,
+                  "baseline": 121330,
+                  "delta": -49945,
+                  "score": 0.18933621441298001
+                },
+                {
+                  "name": "外卖配送",
+                  "actual": 98440,
+                  "baseline": 122440,
+                  "delta": -24000,
+                  "score": 0.09098146252701012
+                }
+              ],
+              "customer": [
+                {
+                  "name": "老客",
+                  "actual": 201500,
+                  "baseline": 323500,
+                  "delta": -122000,
+                  "score": 0.46248910117896813
+                },
+                {
+                  "name": "新客",
+                  "actual": 97090,
+                  "baseline": 192280,
+                  "delta": -95190,
+                  "score": 0.3608552257477539
+                },
+                {
+                  "name": "未识别",
+                  "actual": 83400,
+                  "baseline": 130000,
+                  "delta": -46600,
+                  "score": 0.17665567307327798
+                }
+              ],
+              "amount_band": [
+                {
+                  "name": "¥20–39.99",
+                  "actual": 167535,
+                  "baseline": 340705,
+                  "delta": -173170,
+                  "score": 0.6564691610750976
+                },
+                {
+                  "name": "¥40–79.99",
+                  "actual": 21700,
+                  "baseline": 76420,
+                  "delta": -54720,
+                  "score": 0.20743773456158307
+                },
+                {
+                  "name": "低于¥20",
+                  "actual": 192755,
+                  "baseline": 228655,
+                  "delta": -35900,
+                  "score": 0.1360931043633193
+                }
+              ],
+              "discount_class": [
+                {
+                  "name": "无优惠",
+                  "actual": 244100,
+                  "baseline": 386800,
+                  "delta": -142700,
+                  "score": 0.5409606126085144
+                },
+                {
+                  "name": "仅其他优惠",
+                  "actual": 72390,
+                  "baseline": 149340,
+                  "delta": -76950,
+                  "score": 0.2917093142272262
+                },
+                {
+                  "name": "仅团购券",
+                  "actual": 65500,
+                  "baseline": 109640,
+                  "delta": -44140,
+                  "score": 0.16733007316425944
+                }
+              ],
+              "business": [
+                {
+                  "name": "普通零售",
+                  "actual": 344095,
+                  "baseline": 555480,
+                  "delta": -211385,
+                  "score": 0.8013381856780014
+                },
+                {
+                  "name": "企业团单",
+                  "actual": 23995,
+                  "baseline": 74200,
+                  "delta": -50205,
+                  "score": 0.1903218469236893
+                },
+                {
+                  "name": "预订单",
+                  "actual": 13900,
+                  "baseline": 16100,
+                  "delta": -2200,
+                  "score": 0.00833996739830926
+                }
+              ],
+              "hour": [
+                {
+                  "name": "13:00",
+                  "actual": 32745,
+                  "baseline": 76530,
+                  "delta": -43785,
+                  "score": 0.16598430569771408
+                },
+                {
+                  "name": "12:00",
+                  "actual": 29190,
+                  "baseline": 68550,
+                  "delta": -39360,
+                  "score": 0.1492095985442966
+                },
+                {
+                  "name": "14:00",
+                  "actual": 24935,
+                  "baseline": 63475,
+                  "delta": -38540,
+                  "score": 0.14610106524129043
+                },
+                {
+                  "name": "15:00",
+                  "actual": 19910,
+                  "baseline": 48280,
+                  "delta": -28370,
+                  "score": 0.10754767049546989
+                },
+                {
+                  "name": "18:00",
+                  "actual": 43430,
+                  "baseline": 67005,
+                  "delta": -23575,
+                  "score": 0.08937033246142766
+                },
+                {
+                  "name": "19:00",
+                  "actual": 38650,
+                  "baseline": 57610,
+                  "delta": -18960,
+                  "score": 0.07187535539633799
+                },
+                {
+                  "name": "17:00",
+                  "actual": 31390,
+                  "baseline": 48460,
+                  "delta": -17070,
+                  "score": 0.06471056522233595
+                },
+                {
+                  "name": "11:00",
+                  "actual": 35260,
+                  "baseline": 51620,
+                  "delta": -16360,
+                  "score": 0.062019030289245235
+                },
+                {
+                  "name": "16:00",
+                  "actual": 22040,
+                  "baseline": 38180,
+                  "delta": -16140,
+                  "score": 0.061185033549414305
+                },
+                {
+                  "name": "20:00",
+                  "actual": 21830,
+                  "baseline": 36500,
+                  "delta": -14670,
+                  "score": 0.05561241896963494
+                },
+                {
+                  "name": "21:00",
+                  "actual": 13180,
+                  "baseline": 20140,
+                  "delta": -6960,
+                  "score": 0.026384624132832935
+                },
+                {
+                  "name": "10:00",
+                  "actual": 30535,
+                  "baseline": 30535,
+                  "delta": 0,
+                  "score": -0.0
+                },
+                {
+                  "name": "8:00",
+                  "actual": 17155,
+                  "baseline": 17155,
+                  "delta": 0,
+                  "score": -0.0
+                },
+                {
+                  "name": "9:00",
+                  "actual": 21740,
+                  "baseline": 21740,
+                  "delta": 0,
+                  "score": -0.0
+                }
+              ]
+            },
+            "decomposition": {
+              "order_effect": -197273.49494140036,
+              "aov_effect": -66516.5050585996
+            },
+            "source": "SQLite unified order lines + successful refunds",
+            "sample_ids": [
+              "mixed:2026-12-02:10:0:0",
+              "mixed:2026-12-02:10:0:1",
+              "mixed:2026-12-02:10:1:0",
+              "mixed:2026-12-02:10:10:0",
+              "mixed:2026-12-02:10:11:0",
+              "mixed:2026-12-02:10:12:0",
+              "mixed:2026-12-02:10:12:1",
+              "mixed:2026-12-02:10:13:0"
+            ]
+          }
+        },
+        "status": "ok",
+        "elapsed_ms": 0.17,
+        "evidence_id": "daily_253286084309:daily_contributors",
+        "result": {
+          "groups": [
+            {
+              "key": "category1",
+              "label": "一级品类",
+              "rows": [
+                {
+                  "name": "鲜果饮品",
+                  "actual": 165645,
+                  "baseline": 321935,
+                  "delta": -156290,
+                  "score": 0.5924788657644339
+                },
+                {
+                  "name": "茶乳饮品",
+                  "actual": 141840,
+                  "baseline": 207460,
+                  "delta": -65620,
+                  "score": 0.24875848212593352
+                },
+                {
+                  "name": "原叶茶",
+                  "actual": 44880,
+                  "baseline": 72060,
+                  "delta": -27180,
+                  "score": 0.10303650631183896
+                },
+                {
+                  "name": "小食甜点",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "鲜果饮品",
+                  "actual": 165645,
+                  "baseline": 321935,
+                  "delta": -156290,
+                  "score": 0.5924788657644339
+                },
+                {
+                  "name": "茶乳饮品",
+                  "actual": 141840,
+                  "baseline": 207460,
+                  "delta": -65620,
+                  "score": 0.24875848212593352
+                }
+              ]
+            },
+            {
+              "key": "category2",
+              "label": "二级品类",
+              "rows": [
+                {
+                  "name": "葡萄果茶",
+                  "actual": 74435,
+                  "baseline": 141260,
+                  "delta": -66825,
+                  "score": 0.2533265097236438
+                },
+                {
+                  "name": "芒果果茶",
+                  "actual": 64660,
+                  "baseline": 129285,
+                  "delta": -64625,
+                  "score": 0.24498654232533454
+                },
+                {
+                  "name": "轻乳茶",
+                  "actual": 69515,
+                  "baseline": 111540,
+                  "delta": -42025,
+                  "score": 0.15931233177906667
+                },
+                {
+                  "name": "纯茶",
+                  "actual": 44880,
+                  "baseline": 72060,
+                  "delta": -27180,
+                  "score": 0.10303650631183896
+                },
+                {
+                  "name": "柠檬果茶",
+                  "actual": 26550,
+                  "baseline": 51390,
+                  "delta": -24840,
+                  "score": 0.09416581371545547
+                },
+                {
+                  "name": "经典奶茶",
+                  "actual": 72325,
+                  "baseline": 95920,
+                  "delta": -23595,
+                  "score": 0.08944615034686683
+                },
+                {
+                  "name": "蛋糕",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "葡萄果茶",
+                  "actual": 74435,
+                  "baseline": 141260,
+                  "delta": -66825,
+                  "score": 0.2533265097236438
+                },
+                {
+                  "name": "芒果果茶",
+                  "actual": 64660,
+                  "baseline": 129285,
+                  "delta": -64625,
+                  "score": 0.24498654232533454
+                }
+              ]
+            },
+            {
+              "key": "product",
+              "label": "商品",
+              "rows": [
+                {
+                  "name": "芝士葡萄",
+                  "actual": 41875,
+                  "baseline": 76250,
+                  "delta": -34375,
+                  "score": 0.1303119905985822
+                },
+                {
+                  "name": "杨枝甘露",
+                  "actual": 28320,
+                  "baseline": 61320,
+                  "delta": -33000,
+                  "score": 0.12509951097463892
+                },
+                {
+                  "name": "多肉葡萄",
+                  "actual": 32560,
+                  "baseline": 65010,
+                  "delta": -32450,
+                  "score": 0.1230145191250616
+                },
+                {
+                  "name": "生椰芒芒",
+                  "actual": 36340,
+                  "baseline": 67965,
+                  "delta": -31625,
+                  "score": 0.11988703135069563
+                },
+                {
+                  "name": "手打柠檬茶",
+                  "actual": 26550,
+                  "baseline": 51390,
+                  "delta": -24840,
+                  "score": 0.09416581371545547
+                },
+                {
+                  "name": "白桃轻乳",
+                  "actual": 35600,
+                  "baseline": 59100,
+                  "delta": -23500,
+                  "score": 0.08908601539103074
+                },
+                {
+                  "name": "桂花轻乳",
+                  "actual": 33915,
+                  "baseline": 52440,
+                  "delta": -18525,
+                  "score": 0.07022631638803593
+                },
+                {
+                  "name": "迷你蛋糕",
+                  "actual": 29625,
+                  "baseline": 44325,
+                  "delta": -14700,
+                  "score": 0.0557261457977937
+                },
+                {
+                  "name": "鸭屎香纯茶",
+                  "actual": 22440,
+                  "baseline": 36600,
+                  "delta": -14160,
+                  "score": 0.05367906289093597
+                },
+                {
+                  "name": "茉莉冷泡",
+                  "actual": 22440,
+                  "baseline": 35460,
+                  "delta": -13020,
+                  "score": 0.049357443420902994
+                },
+                {
+                  "name": "茉莉奶绿",
+                  "actual": 34800,
+                  "baseline": 47280,
+                  "delta": -12480,
+                  "score": 0.04731036051404526
+                },
+                {
+                  "name": "黑糖珍珠",
+                  "actual": 37525,
+                  "baseline": 48640,
+                  "delta": -11115,
+                  "score": 0.04213578983282156
+                }
+              ],
+              "important_rows": []
+            },
+            {
+              "key": "channel",
+              "label": "渠道",
+              "rows": [
+                {
+                  "name": "店内收银",
+                  "actual": 146665,
+                  "baseline": 292370,
+                  "delta": -145705,
+                  "score": 0.5523522498957504
+                },
+                {
+                  "name": "自有小程序",
+                  "actual": 71385,
+                  "baseline": 121330,
+                  "delta": -49945,
+                  "score": 0.18933621441298001
+                },
+                {
+                  "name": "抖音到店",
+                  "actual": 65500,
+                  "baseline": 109640,
+                  "delta": -44140,
+                  "score": 0.16733007316425944
+                },
+                {
+                  "name": "美团外卖",
+                  "actual": 98440,
+                  "baseline": 122440,
+                  "delta": -24000,
+                  "score": 0.09098146252701012
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "店内收银",
+                  "actual": 146665,
+                  "baseline": 292370,
+                  "delta": -145705,
+                  "score": 0.5523522498957504
+                }
+              ]
+            },
+            {
+              "key": "fulfillment",
+              "label": "履约方式",
+              "rows": [
+                {
+                  "name": "现场即取",
+                  "actual": 212165,
+                  "baseline": 402010,
+                  "delta": -189845,
+                  "score": 0.7196823230600099
+                },
+                {
+                  "name": "到店自提",
+                  "actual": 71385,
+                  "baseline": 121330,
+                  "delta": -49945,
+                  "score": 0.18933621441298001
+                },
+                {
+                  "name": "外卖配送",
+                  "actual": 98440,
+                  "baseline": 122440,
+                  "delta": -24000,
+                  "score": 0.09098146252701012
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "现场即取",
+                  "actual": 212165,
+                  "baseline": 402010,
+                  "delta": -189845,
+                  "score": 0.7196823230600099
+                }
+              ]
+            },
+            {
+              "key": "customer",
+              "label": "新老客",
+              "rows": [
+                {
+                  "name": "老客",
+                  "actual": 201500,
+                  "baseline": 323500,
+                  "delta": -122000,
+                  "score": 0.46248910117896813
+                },
+                {
+                  "name": "新客",
+                  "actual": 97090,
+                  "baseline": 192280,
+                  "delta": -95190,
+                  "score": 0.3608552257477539
+                },
+                {
+                  "name": "未识别",
+                  "actual": 83400,
+                  "baseline": 130000,
+                  "delta": -46600,
+                  "score": 0.17665567307327798
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "老客",
+                  "actual": 201500,
+                  "baseline": 323500,
+                  "delta": -122000,
+                  "score": 0.46248910117896813
+                },
+                {
+                  "name": "新客",
+                  "actual": 97090,
+                  "baseline": 192280,
+                  "delta": -95190,
+                  "score": 0.3608552257477539
+                }
+              ]
+            },
+            {
+              "key": "amount_band",
+              "label": "订单金额段",
+              "rows": [
+                {
+                  "name": "¥20–39.99",
+                  "actual": 167535,
+                  "baseline": 340705,
+                  "delta": -173170,
+                  "score": 0.6564691610750976
+                },
+                {
+                  "name": "¥40–79.99",
+                  "actual": 21700,
+                  "baseline": 76420,
+                  "delta": -54720,
+                  "score": 0.20743773456158307
+                },
+                {
+                  "name": "低于¥20",
+                  "actual": 192755,
+                  "baseline": 228655,
+                  "delta": -35900,
+                  "score": 0.1360931043633193
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "¥20–39.99",
+                  "actual": 167535,
+                  "baseline": 340705,
+                  "delta": -173170,
+                  "score": 0.6564691610750976
+                },
+                {
+                  "name": "¥40–79.99",
+                  "actual": 21700,
+                  "baseline": 76420,
+                  "delta": -54720,
+                  "score": 0.20743773456158307
+                }
+              ]
+            },
+            {
+              "key": "discount_class",
+              "label": "优惠方式",
+              "rows": [
+                {
+                  "name": "无优惠",
+                  "actual": 244100,
+                  "baseline": 386800,
+                  "delta": -142700,
+                  "score": 0.5409606126085144
+                },
+                {
+                  "name": "仅其他优惠",
+                  "actual": 72390,
+                  "baseline": 149340,
+                  "delta": -76950,
+                  "score": 0.2917093142272262
+                },
+                {
+                  "name": "仅团购券",
+                  "actual": 65500,
+                  "baseline": 109640,
+                  "delta": -44140,
+                  "score": 0.16733007316425944
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "无优惠",
+                  "actual": 244100,
+                  "baseline": 386800,
+                  "delta": -142700,
+                  "score": 0.5409606126085144
+                },
+                {
+                  "name": "仅其他优惠",
+                  "actual": 72390,
+                  "baseline": 149340,
+                  "delta": -76950,
+                  "score": 0.2917093142272262
+                }
+              ]
+            },
+            {
+              "key": "business",
+              "label": "业务场景",
+              "rows": [
+                {
+                  "name": "普通零售",
+                  "actual": 344095,
+                  "baseline": 555480,
+                  "delta": -211385,
+                  "score": 0.8013381856780014
+                },
+                {
+                  "name": "企业团单",
+                  "actual": 23995,
+                  "baseline": 74200,
+                  "delta": -50205,
+                  "score": 0.1903218469236893
+                },
+                {
+                  "name": "预订单",
+                  "actual": 13900,
+                  "baseline": 16100,
+                  "delta": -2200,
+                  "score": 0.00833996739830926
+                }
+              ],
+              "important_rows": [
+                {
+                  "name": "普通零售",
+                  "actual": 344095,
+                  "baseline": 555480,
+                  "delta": -211385,
+                  "score": 0.8013381856780014
+                }
+              ]
+            },
+            {
+              "key": "hour",
+              "label": "小时",
+              "rows": [
+                {
+                  "name": "13:00",
+                  "actual": 32745,
+                  "baseline": 76530,
+                  "delta": -43785,
+                  "score": 0.16598430569771408
+                },
+                {
+                  "name": "12:00",
+                  "actual": 29190,
+                  "baseline": 68550,
+                  "delta": -39360,
+                  "score": 0.1492095985442966
+                },
+                {
+                  "name": "14:00",
+                  "actual": 24935,
+                  "baseline": 63475,
+                  "delta": -38540,
+                  "score": 0.14610106524129043
+                },
+                {
+                  "name": "15:00",
+                  "actual": 19910,
+                  "baseline": 48280,
+                  "delta": -28370,
+                  "score": 0.10754767049546989
+                },
+                {
+                  "name": "18:00",
+                  "actual": 43430,
+                  "baseline": 67005,
+                  "delta": -23575,
+                  "score": 0.08937033246142766
+                },
+                {
+                  "name": "19:00",
+                  "actual": 38650,
+                  "baseline": 57610,
+                  "delta": -18960,
+                  "score": 0.07187535539633799
+                },
+                {
+                  "name": "17:00",
+                  "actual": 31390,
+                  "baseline": 48460,
+                  "delta": -17070,
+                  "score": 0.06471056522233595
+                },
+                {
+                  "name": "11:00",
+                  "actual": 35260,
+                  "baseline": 51620,
+                  "delta": -16360,
+                  "score": 0.062019030289245235
+                },
+                {
+                  "name": "16:00",
+                  "actual": 22040,
+                  "baseline": 38180,
+                  "delta": -16140,
+                  "score": 0.061185033549414305
+                },
+                {
+                  "name": "20:00",
+                  "actual": 21830,
+                  "baseline": 36500,
+                  "delta": -14670,
+                  "score": 0.05561241896963494
+                },
+                {
+                  "name": "21:00",
+                  "actual": 13180,
+                  "baseline": 20140,
+                  "delta": -6960,
+                  "score": 0.026384624132832935
+                },
+                {
+                  "name": "10:00",
+                  "actual": 30535,
+                  "baseline": 30535,
+                  "delta": 0,
+                  "score": -0.0
+                },
+                {
+                  "name": "8:00",
+                  "actual": 17155,
+                  "baseline": 17155,
+                  "delta": 0,
+                  "score": -0.0
+                },
+                {
+                  "name": "9:00",
+                  "actual": 21740,
+                  "baseline": 21740,
+                  "delta": 0,
+                  "score": -0.0
+                }
+              ],
+              "important_rows": []
+            }
+          ],
+          "top": [
+            {
+              "dimension": "amount_band",
+              "label": "订单金额段",
+              "name": "¥20–39.99",
+              "actual": 167535,
+              "baseline": 340705,
+              "delta": -173170,
+              "score": 0.6564691610750976
+            },
+            {
+              "dimension": "category1",
+              "label": "一级品类",
+              "name": "鲜果饮品",
+              "actual": 165645,
+              "baseline": 321935,
+              "delta": -156290,
+              "score": 0.5924788657644339
+            },
+            {
+              "dimension": "channel",
+              "label": "渠道",
+              "name": "店内收银",
+              "actual": 146665,
+              "baseline": 292370,
+              "delta": -145705,
+              "score": 0.5523522498957504
+            },
+            {
+              "dimension": "customer",
+              "label": "新老客",
+              "name": "老客",
+              "actual": 201500,
+              "baseline": 323500,
+              "delta": -122000,
+              "score": 0.46248910117896813
+            }
+          ],
+          "denominator_delta_fen": -263790,
+          "warning": "不同维度覆盖同一笔收入，贡献不得跨维度累加；变化金额不是因果影响"
+        }
+      },
+      {
+        "tool": "daily_internal",
+        "arguments": {},
+        "status": "ok",
+        "elapsed_ms": 0.86,
+        "evidence_id": "daily_253286084309:daily_internal",
+        "result": {
+          "events": {
+            "tool": "get_store_events",
+            "rows": [
+              {
+                "id": "sig1",
+                "scenario": "mixed",
+                "day": "2026-12-02",
+                "start_minute": 720,
+                "end_minute": 960,
+                "available_day": "2026-12-02",
+                "available_minute": 720,
+                "type": "stock_warning",
+                "category": "鲜果饮品",
+                "channel": "全部",
+                "source": "库存账本",
+                "status": "unknown",
+                "payload": {
+                  "fact": "原料供应存在待核查风险",
+                  "value": null
+                },
+                "aligned": true
+              }
+            ],
+            "missing": [
+              "无记录不代表现场正常",
+              "账面库存不能证明实际可售"
+            ]
+          },
+          "external_events": {
+            "tool": "get_category_signals",
+            "rows": [
+              {
+                "id": "sig7",
+                "scenario": "mixed",
+                "day": "2026-12-02",
+                "start_minute": 660,
+                "end_minute": 1320,
+                "available_day": "2026-12-02",
+                "available_minute": 660,
+                "type": "weather",
+                "category": "全部",
+                "channel": "全部",
+                "source": "模拟逐小时天气",
+                "status": "confirmed",
+                "payload": {
+                  "fact": "11:00起降雨",
+                  "rain_mm": 4
+                },
+                "aligned": true
+              },
+              {
+                "id": "sig9",
+                "scenario": "mixed",
+                "day": "2026-12-02",
+                "start_minute": 660,
+                "end_minute": 1320,
+                "available_day": "2026-12-02",
+                "available_minute": 660,
+                "type": "peer",
+                "category": "全部",
+                "channel": "全部",
+                "source": "模拟同商圈茶饮样本",
+                "status": "confirmed",
+                "payload": {
+                  "fact": "同商圈茶饮下降8%",
+                  "change": -0.08,
+                  "sample": 8,
+                  "region": "大学城商圈"
+                },
+                "aligned": true
+              },
+              {
+                "id": "mixed:competitor",
+                "scenario": "mixed",
+                "day": "2026-12-02",
+                "start_minute": 1080,
+                "end_minute": 1440,
+                "available_day": "2026-12-02",
+                "available_minute": 480,
+                "type": "competitor",
+                "category": "全部",
+                "channel": "全部",
+                "source": "模拟公开活动与营业日历",
+                "status": "confirmed",
+                "payload": {
+                  "fact": "附近竞品18:00开始优惠，当前午后尚未生效",
+                  "region": "大学城商圈"
+                },
+                "aligned": true
+              },
+              {
+                "id": "mixed:calendar",
+                "scenario": "mixed",
+                "day": "2026-12-02",
+                "start_minute": 0,
+                "end_minute": 1440,
+                "available_day": "2026-12-02",
+                "available_minute": 480,
+                "type": "calendar",
+                "category": "全部",
+                "channel": "全部",
+                "source": "模拟公开活动与营业日历",
+                "status": "confirmed",
+                "payload": {
+                  "fact": "普通工作日，无节假日或学校放假记录"
+                },
+                "aligned": true
+              }
+            ],
+            "missing": [
+              "竞品实际成交不可见",
+              "同行样本不能代表全市场"
+            ]
+          },
+          "ads": {
+            "tool": "get_ad_performance",
+            "groups": {
+              "plan": [
+                {
+                  "name": "招牌轻乳茶",
+                  "actual": 118300,
+                  "baseline": 182000,
+                  "spend": 28700,
+                  "baseline_spend": 28700,
+                  "impressions": 40600,
+                  "clicks": 1540,
+                  "conversions": 154,
+                  "delta": -63700,
+                  "score": 0.5701754385964912,
+                  "roas": 4.121951219512195,
+                  "ctr": 0.03793103448275862,
+                  "cvr": 0.1,
+                  "cpc": 18.636363636363637
+                },
+                {
+                  "name": "双杯到店券",
+                  "actual": 89180,
+                  "baseline": 137200,
+                  "spend": 23660,
+                  "baseline_spend": 23660,
+                  "impressions": 35000,
+                  "clicks": 1316,
+                  "conversions": 98,
+                  "delta": -48020,
+                  "score": 0.4298245614035088,
+                  "roas": 3.769230769230769,
+                  "ctr": 0.0376,
+                  "cvr": 0.07446808510638298,
+                  "cpc": 17.97872340425532
+                }
+              ],
+              "creative": [
+                {
+                  "name": "顾客反馈",
+                  "actual": 62790,
+                  "baseline": 96600,
+                  "spend": 14980,
+                  "baseline_spend": 14980,
+                  "impressions": 21000,
+                  "clicks": 798,
+                  "conversions": 84,
+                  "delta": -33810,
+                  "score": 0.3026315789473684,
+                  "roas": 4.191588785046729,
+                  "ctr": 0.038,
+                  "cvr": 0.10526315789473684,
+                  "cpc": 18.771929824561404
+                },
+                {
+                  "name": "桂花制作",
+                  "actual": 55510,
+                  "baseline": 85400,
+                  "spend": 13720,
+                  "baseline_spend": 13720,
+                  "impressions": 19600,
+                  "clicks": 742,
+                  "conversions": 70,
+                  "delta": -29890,
+                  "score": 0.2675438596491228,
+                  "roas": 4.045918367346939,
+                  "ctr": 0.03785714285714286,
+                  "cvr": 0.09433962264150944,
+                  "cpc": 18.49056603773585
+                },
+                {
+                  "name": "门店实拍",
+                  "actual": 48230,
+                  "baseline": 74200,
+                  "spend": 12460,
+                  "baseline_spend": 12460,
+                  "impressions": 18200,
+                  "clicks": 686,
+                  "conversions": 56,
+                  "delta": -25970,
+                  "score": 0.2324561403508772,
+                  "roas": 3.8707865168539324,
+                  "ctr": 0.03769230769230769,
+                  "cvr": 0.08163265306122448,
+                  "cpc": 18.163265306122447
+                },
+                {
+                  "name": "葡萄口播",
+                  "actual": 40950,
+                  "baseline": 63000,
+                  "spend": 11200,
+                  "baseline_spend": 11200,
+                  "impressions": 16800,
+                  "clicks": 630,
+                  "conversions": 42,
+                  "delta": -22050,
+                  "score": 0.19736842105263158,
+                  "roas": 3.65625,
+                  "ctr": 0.0375,
+                  "cvr": 0.06666666666666667,
+                  "cpc": 17.77777777777778
+                }
+              ]
+            },
+            "cutoff": 1320,
+            "period": "today",
+            "scope": {
+              "period": "today",
+              "current": [
+                "2026-12-02"
+              ],
+              "samples": [
+                [
+                  "2026-11-25"
+                ],
+                [
+                  "2026-11-18"
+                ],
+                [
+                  "2026-11-11"
+                ],
+                [
+                  "2026-11-04"
+                ]
+              ],
+              "start": 480,
+              "end": 1330,
+              "as_of": 1330
+            },
+            "metric": "platform_attributed_voucher_sales",
+            "mapped_to_store": false,
+            "source": "模拟广告报表",
+            "note": "完整小时、前一同星期/等长周期对比；点击后7天归因售券额，不能直接作为门店收入或因果增量"
+          },
+          "source_note": "广告完整小时、平台归因售券额；无核销映射时不计入门店净额解释",
+          "unknowns": [
+            "现场实物库存未数字化盘点",
+            "无记录不能证明现场正常"
+          ]
+        }
+      },
+      {
+        "tool": "tomorrow_operations",
+        "arguments": {},
+        "status": "ok",
+        "elapsed_ms": 0.26,
+        "evidence_id": "daily_253286084309:tomorrow_operations",
+        "result": {
+          "planned_operations": [
+            {
+              "id": "plan:mixed:2026-12-03:hours",
+              "scenario": "mixed",
+              "target_day": "2026-12-03",
+              "kind": "hours",
+              "category": "全部",
+              "channel": "全部",
+              "starts": 480,
+              "ends": 1320,
+              "status": "confirmed",
+              "known_at": "2026-12-02T18:00:00+08:00",
+              "payload": {
+                "fact": "计划08:00—22:00营业",
+                "opens": 480,
+                "closes": 1320
+              }
+            },
+            {
+              "id": "plan:mixed:2026-12-03:staff",
+              "scenario": "mixed",
+              "target_day": "2026-12-03",
+              "kind": "staffing",
+              "category": "全部",
+              "channel": "全部",
+              "starts": 660,
+              "ends": 1080,
+              "status": "confirmed",
+              "known_at": "2026-12-02T18:00:00+08:00",
+              "payload": {
+                "fact": "午后计划3人值班，实际到岗营业前确认",
+                "planned_people": 3,
+                "actual_attendance": null
+              }
+            }
+          ],
+          "campaign_schedule": [],
+          "supply_commitments": [
+            {
+              "id": "delivery:mixed:2026-12-03:grape",
+              "scenario": "mixed",
+              "target_day": "2026-12-03",
+              "ingredient": "葡萄果粒",
+              "quantity": 5000.0,
+              "unit": "g",
+              "due_minute": 630,
+              "status": "awaiting_confirmation",
+              "known_at": "2026-12-02T18:00:00+08:00",
+              "payload": {
+                "fact": "葡萄果粒补货计划10:30到店",
+                "on_hand": null,
+                "is_physical_count": false
+              }
+            }
+          ],
+          "preorder_commitments": [
+            {
+              "id": "preorder:mixed:2026-12-03",
+              "scenario": "mixed",
+              "fulfill_day": "2026-12-03",
+              "fulfill_minute": 720,
+              "status": "confirmed",
+              "units": 12,
+              "paid_fen": 18000,
+              "payment_day": "2026-12-02",
+              "known_at": "2026-12-02T18:00:00+08:00",
+              "payload": {
+                "fact": "企业预订12份，已提前支付；履约需备料，但不能再次增加明日销售额",
+                "represented_in_sales": false,
+                "record_type": "capacity_reservation_only"
+              }
+            }
+          ],
+          "preorders_add_to_forecast": false,
+          "note": "预订只用于履约和备料提醒；已提前支付金额不重复加进目标日销售额预测；未确认补货不作为已到货"
+        }
+      },
+      {
+        "tool": "tomorrow_external",
+        "arguments": {},
+        "status": "ok",
+        "elapsed_ms": 0.13,
+        "evidence_id": "daily_253286084309:tomorrow_external",
+        "result": {
+          "events": [
+            {
+              "id": "ext:mixed:2026-12-03:calendar",
+              "scenario": "mixed",
+              "kind": "calendar",
+              "target_day": "2026-12-03",
+              "region": "大学城商圈",
+              "starts": 0,
+              "ends": 1440,
+              "published_at": "2026-12-02T18:00:00+08:00",
+              "fetched_at": "2026-12-02T18:00:00+08:00",
+              "verification": "simulated_calendar",
+              "quality": "ok",
+              "source_name": "模拟营业日历",
+              "source_url": null,
+              "payload": {
+                "fact": "普通工作日；学校临时安排未确认",
+                "weekday": 3,
+                "is_weekend": false,
+                "holiday_status": "none_in_demo_calendar",
+                "school_calendar": "unknown"
+              }
+            },
+            {
+              "id": "ext:mixed:2026-12-03:district",
+              "scenario": "mixed",
+              "kind": "district",
+              "target_day": "2026-12-03",
+              "region": "大学城商圈",
+              "starts": 1020,
+              "ends": 1200,
+              "published_at": "2026-12-02T18:00:00+08:00",
+              "fetched_at": "2026-12-02T18:00:00+08:00",
+              "verification": "simulated_organizer_notice",
+              "quality": "ok",
+              "source_name": "模拟园区主办方公告",
+              "source_url": null,
+              "payload": {
+                "fact": "园区17:00—20:00有社团市集，距门店约400米",
+                "distance_m": 400,
+                "attendance": null
+              }
+            },
+            {
+              "id": "ext:mixed:2026-12-03:weather",
+              "scenario": "mixed",
+              "kind": "weather",
+              "target_day": "2026-12-03",
+              "region": "大学城商圈",
+              "starts": 660,
+              "ends": 1080,
+              "published_at": "2026-12-02T18:00:00+08:00",
+              "fetched_at": "2026-12-02T18:00:00+08:00",
+              "verification": "simulated_forecast",
+              "quality": "ok",
+              "source_name": "模拟天气预报",
+              "source_url": null,
+              "payload": {
+                "fact": "午后有降雨预报，营业前需复查",
+                "temperature_min_c": 15,
+                "temperature_max_c": 23,
+                "rain_probability": 0.75,
+                "rain_mm": 4,
+                "is_forecast": true
+              }
+            }
+          ],
+          "sources": [
+            {
+              "kind": "weather",
+              "status": "available",
+              "mode": "simulated_snapshot"
+            },
+            {
+              "kind": "calendar",
+              "status": "available",
+              "mode": "simulated_snapshot"
+            },
+            {
+              "kind": "district",
+              "status": "available",
+              "mode": "simulated_snapshot"
+            },
+            {
+              "kind": "competitor",
+              "status": "missing",
+              "mode": "simulated_snapshot"
+            }
+          ],
+          "missing_is_not_absence": true,
+          "note": "来源全部模拟；只使用当晚已发布版本，不联网伪装抓取，不把天气预报当实际天气"
+        }
+      },
+      {
+        "tool": "revenue_forecast",
+        "arguments": {
+          "quality": "ok",
+          "operations": {
+            "planned_operations": [
+              {
+                "id": "plan:mixed:2026-12-03:hours",
+                "scenario": "mixed",
+                "target_day": "2026-12-03",
+                "kind": "hours",
+                "category": "全部",
+                "channel": "全部",
+                "starts": 480,
+                "ends": 1320,
+                "status": "confirmed",
+                "known_at": "2026-12-02T18:00:00+08:00",
+                "payload": {
+                  "fact": "计划08:00—22:00营业",
+                  "opens": 480,
+                  "closes": 1320
+                }
+              },
+              {
+                "id": "plan:mixed:2026-12-03:staff",
+                "scenario": "mixed",
+                "target_day": "2026-12-03",
+                "kind": "staffing",
+                "category": "全部",
+                "channel": "全部",
+                "starts": 660,
+                "ends": 1080,
+                "status": "confirmed",
+                "known_at": "2026-12-02T18:00:00+08:00",
+                "payload": {
+                  "fact": "午后计划3人值班，实际到岗营业前确认",
+                  "planned_people": 3,
+                  "actual_attendance": null
+                }
+              }
+            ],
+            "campaign_schedule": [],
+            "supply_commitments": [
+              {
+                "id": "delivery:mixed:2026-12-03:grape",
+                "scenario": "mixed",
+                "target_day": "2026-12-03",
+                "ingredient": "葡萄果粒",
+                "quantity": 5000.0,
+                "unit": "g",
+                "due_minute": 630,
+                "status": "awaiting_confirmation",
+                "known_at": "2026-12-02T18:00:00+08:00",
+                "payload": {
+                  "fact": "葡萄果粒补货计划10:30到店",
+                  "on_hand": null,
+                  "is_physical_count": false
+                }
+              }
+            ],
+            "preorder_commitments": [
+              {
+                "id": "preorder:mixed:2026-12-03",
+                "scenario": "mixed",
+                "fulfill_day": "2026-12-03",
+                "fulfill_minute": 720,
+                "status": "confirmed",
+                "units": 12,
+                "paid_fen": 18000,
+                "payment_day": "2026-12-02",
+                "known_at": "2026-12-02T18:00:00+08:00",
+                "payload": {
+                  "fact": "企业预订12份，已提前支付；履约需备料，但不能再次增加明日销售额",
+                  "represented_in_sales": false,
+                  "record_type": "capacity_reservation_only"
+                }
+              }
+            ],
+            "preorders_add_to_forecast": false,
+            "note": "预订只用于履约和备料提醒；已提前支付金额不重复加进目标日销售额预测；未确认补货不作为已到货"
+          }
+        },
+        "status": "ok",
+        "elapsed_ms": 213.41,
+        "evidence_id": "daily_253286084309:revenue_forecast",
+        "result": {
+          "method_version": "same_weekday_median_v1",
+          "target_date": "2026-12-03",
+          "metric_id": "store_net_sales_v1",
+          "training_days": [
+            {
+              "day": "2026-10-08",
+              "weekday": 3,
+              "net_fen": 643480
+            },
+            {
+              "day": "2026-10-15",
+              "weekday": 3,
+              "net_fen": 665520
+            },
+            {
+              "day": "2026-10-22",
+              "weekday": 3,
+              "net_fen": 641980
+            },
+            {
+              "day": "2026-10-29",
+              "weekday": 3,
+              "net_fen": 645780
+            },
+            {
+              "day": "2026-11-05",
+              "weekday": 3,
+              "net_fen": 623565
+            },
+            {
+              "day": "2026-11-12",
+              "weekday": 3,
+              "net_fen": 643480
+            },
+            {
+              "day": "2026-11-19",
+              "weekday": 3,
+              "net_fen": 665520
+            },
+            {
+              "day": "2026-11-26",
+              "weekday": 3,
+              "net_fen": 641980
+            }
+          ],
+          "feature_as_of": "2026-12-02T22:10:00+08:00",
+          "adjustments": [],
+          "backtest": {
+            "method": "walk_forward_prior_days_only",
+            "samples": 42,
+            "mae_fen": 11089
+          },
+          "limitations": [
+            "历史合成数据仅验证工作流，不证明真实预测准确性",
+            "天气/活动未拟合系数，不增减数值预测",
+            "预订不加总；原料用量不是实物余量",
+            "区间为历史经验范围，不承诺概率覆盖率"
+          ],
+          "basis": "最近至多8个同星期完整营业日中位数；滚动回测绝对误差80%分位；最小范围为基线±10%",
+          "status": "baseline_with_range",
+          "point_fen": 643480,
+          "low_fen": 579132,
+          "high_fen": 707828,
+          "text": "明日同口径销售额基线¥6,435，历史经验范围¥5,791—¥7,078；天气与活动尚未计入数值调整。"
+        }
+      }
+    ],
+    "nodes": [
+      {
+        "name": "绑定营业日、观察时点和报告版本",
+        "status": "completed",
+        "elapsed_ms": 0.0
+      },
+      {
+        "name": "获取全店销售额并核对水位",
+        "status": "completed",
+        "elapsed_ms": 30.93
+      },
+      {
+        "name": "拆解核心金额贡献",
+        "status": "completed",
+        "elapsed_ms": 0.18
+      },
+      {
+        "name": "整合今日经营与店主事实",
+        "status": "completed",
+        "elapsed_ms": 0.87
+      },
+      {
+        "name": "获取明日已知计划和履约安排",
+        "status": "completed",
+        "elapsed_ms": 0.26
+      },
+      {
+        "name": "读取明日天气、日历和商圈来源快照",
+        "status": "completed",
+        "elapsed_ms": 0.14
+      },
+      {
+        "name": "计算同口径基线与回测经验范围",
+        "status": "completed",
+        "elapsed_ms": 213.42
+      },
+      {
+        "name": "筛选事实、形成建议并校验模型输出",
+        "status": "completed",
+        "elapsed_ms": 2447.09
+      },
+      {
+        "name": "保存简报、证据快照和版本",
+        "status": "completed",
+        "elapsed_ms": 0.0
+      }
+    ],
+    "simulated": true,
+    "workflow_version": "closing_v1",
+    "workflow_trace_id": "wf_6a42c7997622",
+    "model": {
+      "provider": "aliyun_bailian",
+      "model": "deepseek-v4.1-flash-1017",
+      "configured": true,
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "status": "ok",
+      "attempts": 1,
+      "output": {
+        "overall_ids": [
+          "total",
+          "comparison",
+          "orders"
+        ],
+        "contribution_ids": [
+          "contribution_0",
+          "contribution_1",
+          "contribution_2",
+          "contribution_3"
+        ],
+        "tomorrow_ids": [
+          "forecast",
+          "delivery:mixed:2026-12-03:grape",
+          "ext:mixed:2026-12-03:weather",
+          "ext:mixed:2026-12-03:district",
+          "preorders"
+        ],
+        "action_ids": [
+          "verify_supply",
+          "weather_check",
+          "review_revenue"
+        ],
+        "clarification_id": "confirm_supply"
+      },
+      "usage": {
+        "prompt_tokens": 1509,
+        "total_tokens": 1629,
+        "completion_tokens": 120,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "image_tokens": 0,
+          "text_tokens": 1509
+        },
+        "completion_tokens_details": {
+          "text_tokens": 120
+        }
+      },
+      "provider_request_id": "chatcmpl-adf37234-7e20-9eec-b25f-3bf6ddbf0ee4",
+      "elapsed_ms": 2446
+    },
+    "catalog": {
+      "overall": [
+        {
+          "id": "total",
+          "text": "2026-12-02门店净销售额¥3,819.90；截至本次快照，全天交易与退款来源已同步。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        },
+        {
+          "id": "comparison",
+          "text": "较同星期可比基线¥6,457.80，减少¥2,637.90（-40.8%）。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        },
+        {
+          "id": "orders",
+          "text": "成交201单，每单净额¥19.00；已知成功退款¥29.45。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        }
+      ],
+      "contributions": [
+        {
+          "id": "contribution_0",
+          "text": "订单金额段 · ¥20–39.99：减少¥1,731.70，在该维度的净变化贡献+65.6%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "contribution_1",
+          "text": "一级品类 · 鲜果饮品：减少¥1,562.90，在该维度的净变化贡献+59.2%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "contribution_2",
+          "text": "渠道 · 店内收银：减少¥1,457.05，在该维度的净变化贡献+55.2%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "contribution_3",
+          "text": "新老客 · 老客：减少¥1,220.00，在该维度的净变化贡献+46.2%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "context_0",
+          "text": "同期经营记录：原料供应存在待核查风险；只作核对线索，未分摊因果金额。",
+          "evidence_refs": [
+            "daily_253286084309:daily_internal"
+          ]
+        }
+      ],
+      "tomorrow": [
+        {
+          "id": "delivery:mixed:2026-12-03:grape",
+          "text": "葡萄果粒补货计划10:30到店；到货时间待确认。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_operations"
+          ]
+        },
+        {
+          "id": "ext:mixed:2026-12-03:calendar",
+          "text": "普通工作日；学校临时安排未确认（模拟来源，18:00发布）。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "ext:mixed:2026-12-03:district",
+          "text": "园区17:00—20:00有社团市集，距门店约400米（模拟来源，18:00发布）。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "ext:mixed:2026-12-03:weather",
+          "text": "午后有降雨预报，营业前需复查（模拟来源，18:00发布）。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "forecast",
+          "text": "明日同口径销售额基线¥6,435，历史经验范围¥5,791—¥7,078；天气与活动尚未计入数值调整。",
+          "evidence_refs": [
+            "daily_253286084309:revenue_forecast"
+          ]
+        },
+        {
+          "id": "external_missing",
+          "text": "商圈或竞品来源未覆盖的部分保持未知，未查到信息不能证明没有活动。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "preorders",
+          "text": "明日已有12份履约预约，单独核对备料；提前支付金额不重复增加明日销售额。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_operations"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "verify_supply",
+          "text": "营业前核对实物余量与补货到店时间，按已确认履约预约小批量备料；有缺口再调整可售状态。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_operations"
+          ]
+        },
+        {
+          "id": "weather_check",
+          "text": "明日11:00前复查天气和到店/外卖接单；若实际降雨，再根据订单变化调整分批制作节奏。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "review_revenue",
+          "text": "明日午高峰结束后核对同窗口销售额、订单与退款；若来源延迟，先补数据再调整经营动作。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        }
+      ]
+    },
+    "selected": {
+      "overall": [
+        {
+          "id": "total",
+          "text": "2026-12-02门店净销售额¥3,819.90；截至本次快照，全天交易与退款来源已同步。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        },
+        {
+          "id": "comparison",
+          "text": "较同星期可比基线¥6,457.80，减少¥2,637.90（-40.8%）。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        },
+        {
+          "id": "orders",
+          "text": "成交201单，每单净额¥19.00；已知成功退款¥29.45。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        }
+      ],
+      "contributions": [
+        {
+          "id": "contribution_0",
+          "text": "订单金额段 · ¥20–39.99：减少¥1,731.70，在该维度的净变化贡献+65.6%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "contribution_1",
+          "text": "一级品类 · 鲜果饮品：减少¥1,562.90，在该维度的净变化贡献+59.2%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "contribution_2",
+          "text": "渠道 · 店内收银：减少¥1,457.05，在该维度的净变化贡献+55.2%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        },
+        {
+          "id": "contribution_3",
+          "text": "新老客 · 老客：减少¥1,220.00，在该维度的净变化贡献+46.2%。",
+          "evidence_refs": [
+            "daily_253286084309:daily_contributors"
+          ]
+        }
+      ],
+      "tomorrow": [
+        {
+          "id": "forecast",
+          "text": "明日同口径销售额基线¥6,435，历史经验范围¥5,791—¥7,078；天气与活动尚未计入数值调整。",
+          "evidence_refs": [
+            "daily_253286084309:revenue_forecast"
+          ]
+        },
+        {
+          "id": "delivery:mixed:2026-12-03:grape",
+          "text": "葡萄果粒补货计划10:30到店；到货时间待确认。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_operations"
+          ]
+        },
+        {
+          "id": "ext:mixed:2026-12-03:weather",
+          "text": "午后有降雨预报，营业前需复查（模拟来源，18:00发布）。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "ext:mixed:2026-12-03:district",
+          "text": "园区17:00—20:00有社团市集，距门店约400米（模拟来源，18:00发布）。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "preorders",
+          "text": "明日已有12份履约预约，单独核对备料；提前支付金额不重复增加明日销售额。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_operations"
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "id": "verify_supply",
+          "text": "营业前核对实物余量与补货到店时间，按已确认履约预约小批量备料；有缺口再调整可售状态。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_operations"
+          ]
+        },
+        {
+          "id": "weather_check",
+          "text": "明日11:00前复查天气和到店/外卖接单；若实际降雨，再根据订单变化调整分批制作节奏。",
+          "evidence_refs": [
+            "daily_253286084309:tomorrow_external"
+          ]
+        },
+        {
+          "id": "review_revenue",
+          "text": "明日午高峰结束后核对同窗口销售额、订单与退款；若来源延迟，先补数据再调整经营动作。",
+          "evidence_refs": [
+            "daily_253286084309:daily_sales"
+          ]
+        }
+      ]
+    },
+    "question_detail": {
+      "id": "confirm_supply",
+      "target_id": "delivery:mixed:2026-12-03:grape",
+      "target_date": "2026-12-03",
+      "text": "明日10:30前，「葡萄果粒」补货能确认到店吗？",
+      "options": [
+        "可以确认",
+        "需要延期",
+        "记不清 / 暂不确认"
+      ],
+      "evidence_refs": [
+        "daily_253286084309:tomorrow_operations"
+      ]
+    },
+    "question": "明日10:30前，「葡萄果粒」补货能确认到店吗？",
+    "options": [
+      "可以确认",
+      "需要延期",
+      "记不清 / 暂不确认"
+    ],
+    "rendered_text": "1、整体销售额\n2026-12-02门店净销售额¥3,819.90；截至本次快照，全天交易与退款来源已同步。\n较同星期可比基线¥6,457.80，减少¥2,637.90（-40.8%）。\n成交201单，每单净额¥19.00；已知成功退款¥29.45。\n\n2、核心贡献维度\n订单金额段 · ¥20–39.99：减少¥1,731.70，在该维度的净变化贡献+65.6%。\n一级品类 · 鲜果饮品：减少¥1,562.90，在该维度的净变化贡献+59.2%。\n渠道 · 店内收银：减少¥1,457.05，在该维度的净变化贡献+55.2%。\n新老客 · 老客：减少¥1,220.00，在该维度的净变化贡献+46.2%。\n跨维度贡献不能累加，不等于因果。\n\n3、明日重要事件、销售额预测与建议\n明日同口径销售额基线¥6,435，历史经验范围¥5,791—¥7,078；天气与活动尚未计入数值调整。\n葡萄果粒补货计划10:30到店；到货时间待确认。\n午后有降雨预报，营业前需复查（模拟来源，18:00发布）。\n园区17:00—20:00有社团市集，距门店约400米（模拟来源，18:00发布）。\n明日已有12份履约预约，单独核对备料；提前支付金额不重复增加明日销售额。\n建议：营业前核对实物余量与补货到店时间，按已确认履约预约小批量备料；有缺口再调整可售状态。；明日11:00前复查天气和到店/外卖接单；若实际降雨，再根据订单变化调整分批制作节奏。；明日午高峰结束后核对同窗口销售额、订单与退款；若来源延迟，先补数据再调整经营动作。\n\n4、沟通和澄清\n明日10:30前，「葡萄果粒」补货能确认到店吗？",
+    "editor_mode": "model_selection_verified_facts"
+  }
+}
