@@ -90,6 +90,7 @@ def render(result,use_model):
 def run_daily(c,scenario,period,request_key,use_model=None,parent=None,answer=None):
     from .agent import uid,now
     from .tools import ledger
+    from .shop_memory import recall,recall_refs
     if period not in ('today','yesterday'):raise ValueError('日报仅支持今天或昨天')
     existing=c.execute('SELECT payload FROM runs WHERE request_key=?',(request_key,)).fetchone()
     if existing:return json.loads(existing[0])
@@ -106,6 +107,7 @@ def run_daily(c,scenario,period,request_key,use_model=None,parent=None,answer=No
         nodes.append({'name':name,'status':'completed','elapsed_ms':round((time.perf_counter()-start)*1000,2)})
         return value
     node('绑定营业日、观察时点和报告版本')
+    memory=node('调取次日经营目标与跟进事项',lambda:recall(c,scenario,'daily',minute=minute,target_day=context['target_date']))
     if parent:
         # Reuse immutable transaction snapshot. Only planning nodes are recomputed after clarification.
         original=json.loads(c.execute('SELECT payload FROM daily_evidence WHERE id=?',(parent['id']+':daily_sales',)).fetchone()[0])
@@ -137,6 +139,8 @@ def run_daily(c,scenario,period,request_key,use_model=None,parent=None,answer=No
             'groups':[{'key':g['key'],'label':g['label'],'rows':g['important_rows']} for g in contrib['groups'] if g['important_rows']],
             'contributors':contrib,'events':internal['events'],'ads':internal['ads'],'operations':operations,
             'external':external,'forecast':forecast,'evidence_links':tools.evidence,'trace':tools.trace,'nodes':nodes,
+            'memory_recall':recall_refs(memory),'store_goals':memory.get('policies',[]),
+            'store_followups':memory.get('followups',[]),
             'simulated':True,'workflow_version':'closing_v1','workflow_trace_id':uid('wf')}
     if answer:result['owner_answer']=answer
     editing=node('筛选事实、形成建议并校验模型输出',lambda:render(result,bool(schedule(c)['model_enabled']) if use_model is None else use_model))

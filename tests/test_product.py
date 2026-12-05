@@ -58,6 +58,120 @@ class ProductTests(unittest.TestCase):
             self.assertTrue(all(r['refund']<=r['line_paid'] for r in rows))
             self.assertIsNone(tools.query_sales(c,'normal',minute=480)['pct'])
 
+    def test_footfall_forecast_board_matches_chat_at_replay_cutoff(self):
+        self.post('/api/control',scenario='promotion',minute=987)
+        before=server.get_api('/api/dashboard',{})['footfall']
+        self.assertEqual(before['window'],[987,1047])
+        self.assertEqual(len(before['sample_days']),8)
+        self.assertEqual(sum(slot['expected'] for slot in before['segments']),before['expected'])
+        self.assertEqual(before['recent']['window'],[915,975])
+        self.assertTrue(any(item['kind']=='district' for item in before['hints']))
+        with db.connect() as c:
+            c.execute("""UPDATE footfall_counts SET entry_count=99999
+                WHERE scenario='promotion' AND day=? AND available_minute>987""",(db.TODAY,))
+            c.execute("""UPDATE external_snapshots SET published_at=? WHERE id=?""",
+                      (db.TODAY+'T16:28:00+08:00',f'ext:promotion:{db.TODAY}:district'))
+        after=server.get_api('/api/dashboard',{})['footfall']
+        self.assertFalse(any(item['kind']=='district' for item in after['hints']))
+        self.assertEqual(after['expected'],before['expected'])
+        thread=self.post('/api/chat/new')['thread']['id']
+        message=self.post('/api/chat',conversation_id=thread,
+                          text='未来一小时预计有多少到店客流？')['messages'][-1]
+        self.assertEqual(message['kind'],'fact_query')
+        self.assertEqual(message['payload']['result']['data'],after)
+
+    def test_footfall_forecast_clips_at_close_and_handles_missing_data(self):
+        self.post('/api/control',scenario='stale',minute=1313)
+        forecast=server.get_api('/api/dashboard',{})['footfall']
+        self.assertEqual(forecast['window'],[1313,1320])
+        self.assertIsNone(forecast['recent'])
+        self.assertEqual(forecast['adjustment_pct'],0)
+        self.post('/api/control',minute=1320)
+        self.assertEqual(server.get_api('/api/dashboard',{})['footfall']['status'],'closed')
+        self.post('/api/control',minute=870)
+        with db.connect() as c:
+            c.execute("DELETE FROM footfall_counts WHERE scenario='base'")
+        self.assertEqual(server.get_api('/api/dashboard',{})['footfall']['status'],'insufficient_history')
+
+    def test_merchandising_board_attributes_only_visible_offer_lines(self):
+        self.post('/api/control',scenario='promotion',minute=870)
+        board=server.get_api('/api/dashboard',{})['merchandising']
+        launch=board['launches']['rows'][0]
+        offer=board['promotions']['rows'][0]
+        self.assertEqual(launch['net_fen'],sum(bucket['net_fen'] for bucket in launch['trend']))
+        self.assertEqual(offer['elapsed_goal_orders'],offer['goal_orders']/2)
+        self.assertEqual(offer['elapsed_goal_net_fen'],offer['goal_net_fen']/2)
+        with db.connect() as c:
+            available={row['line_id']:row for row in tools.ledger(c,'promotion',[db.TODAY],720,870,870,'today')}
+            links=[row for row in c.execute('SELECT * FROM offer_lines WHERE offer_id=?',(offer['id'],))
+                   if row['line_id'] in available]
+            self.assertEqual(offer['discount_fen'],sum(row['merchant_discount_fen'] for row in links))
+            self.assertEqual(offer['orders'],len({available[row['line_id']]['id'] for row in links}))
+            self.assertTrue(all(not c.execute('SELECT 1 FROM offer_runs WHERE day=?',(row['day'],)).fetchone()
+                                for row in offer['control']))
+        self.post('/api/control',scenario='stale')
+        stale=server.get_api('/api/dashboard',{})['merchandising']
+        self.assertEqual(stale['promotions']['rows'][0]['status'],'partial')
+        self.assertIsNone(stale['promotions']['rows'][0]['compare_pct'])
+
+    def test_merchandising_specialists_route_and_produce_a_review(self):
+        self.scenario('promotion')
+        thread=self.post('/api/chat/new')['thread']['id']
+        message=self.post('/api/chat',conversation_id=thread,text='复盘近28天新品和优惠活动效果，有哪些下一步建议？')['messages'][-1]
+        self.assertEqual(message['kind'],'diagnosis')
+        result=message['result']
+        review=result['merchandising']
+        self.assertEqual(len(review['launches']['rows']),2)
+        self.assertGreaterEqual(review['promotions']['finished'],3)
+        self.assertTrue({'launch-review','promotion-review'}<=set(result['skills']))
+        calls={entry['tool'] for entry in result['trace']}
+        self.assertTrue({'get_launch_performance','get_promotion_review'}<=calls)
+        skills={action['skill'] for action in result['actions']}
+        self.assertTrue({'launch-review','promotion-review'}<=skills)
+
+    def test_external_feed_respects_publication_window_and_reuses_evidence(self):
+        self.post('/api/control',scenario='normal',minute=870)
+        feed=server.get_api('/api/external/feed',{})
+        ids={item['id'] for item in feed['items']}
+        self.assertEqual({item['kind'] for item in feed['items']},set(feed['categories']))
+        self.assertNotIn('wind:normal:late-note',ids)
+        self.assertNotIn('wind:normal:budget',ids)
+        self.assertIn('wind:normal:budget',{item['id'] for item in server.get_api('/api/external/feed',{'days':['30']})['items']})
+        self.assertTrue(all(item['available_at']<=db.TODAY+'T14:30:00+08:00' for item in feed['items']))
+        item=next(row for row in feed['items'] if row['id']=='wind:normal:market')
+        thread=self.post('/api/chat/new')['thread']['id']
+        first=self.post('/api/chat',conversation_id=thread,command='external_brief',text='市集前怎么准备？',
+                        context={'external_id':item['id']})['messages'][-1]
+        self.assertEqual(first['payload']['result']['data'],item)
+        follow=self.post('/api/chat',conversation_id=thread,command='diagnose',period='today',
+                         text='核查市集对销售额的关系',source_task_id=first['payload']['task_id'],
+                         context={'external_id':item['id'],'as_of':870,'filters':{}})['messages'][-1]
+        self.assertTrue(follow['result']['external_context']['future'])
+        self.assertFalse(follow['result']['external_context']['overlap'])
+        self.assertIn('get_external_evidence',{entry['tool'] for entry in follow['result']['trace']})
+        self.post('/api/control',minute=950)
+        self.assertIn('wind:normal:late-note',{row['id'] for row in server.get_api('/api/external/feed',{})['items']})
+
+    def test_public_wind_sources_are_independent_of_sales_replay(self):
+        public=server.get_api('/api/external/feed',{'mode':['public']})
+        self.assertIn('观畴园',public['shop']['name'])
+        self.assertEqual(public['mode'],'public')
+        self.assertTrue(all(row['source_url'].startswith('https://') for row in public['items']))
+        self.assertTrue({'image','video','bars'}<={row['media']['type'] for row in public['items'] if 'media' in row})
+        self.post('/api/control',scenario='stale',minute=480)
+        self.assertEqual(public,server.get_api('/api/external/feed',{'mode':['public']}))
+        thread=self.post('/api/chat/new',scope='public')['thread']['id']
+        public_id='public:mixue-chain'
+        response=self.post('/api/chat',conversation_id=thread,command='external_brief',
+                           text='了解供应链',scope='public',context={'external_id':public_id})['messages'][-1]
+        self.assertEqual(response['payload']['result']['source_refs'],[public_id])
+        self.assertEqual(response['payload']['result']['data']['origin'],'public')
+        self.assertEqual(server.get_api('/api/conversations',{}) ,[])
+        self.assertIn(thread,{item['id'] for item in server.get_api('/api/conversations',{'scope':['public']})})
+        with self.assertRaises(ValueError):
+            self.post('/api/chat',conversation_id=thread,command='diagnose',period='today',
+                      text='供应链消息是否影响门店销售额',context={'external_id':public_id})
+
     def test_baseline_shared_across_filtered_dimensions(self):
         with db.connect() as c:
             all=tools.query_sales(c,'supply','today')
@@ -109,11 +223,87 @@ class ProductTests(unittest.TestCase):
         self.assertTrue(any('商圈' in x['fact'] and x['status']=='hypothesis' for x in b['candidates']))
 
     def test_daily_workflow_and_owner_fact_close_feedback_step(self):
-        a=self.post('/api/daily',period='today');self.assertEqual(len(a['nodes']),5)
-        self.assertEqual(a['nodes'][-1]['status'],'awaiting_input')
-        self.post('/api/fact',type='none',day=db.TODAY,start=480,end=1320,note='没有特别情况')
-        b=self.post('/api/daily',period='today');self.assertEqual(b['nodes'][-1]['status'],'completed')
-        self.assertEqual(b['forecast']['status'],'conditional')
+        self.post('/api/daily/schedule',model_enabled=False)
+        conversation=self.post('/api/chat/new')['thread']['id']
+        a=self.post('/api/chat',command='daily',period='today',conversation_id=conversation)['messages'][-1]['result']
+        self.assertEqual(a['status'],'provisional')
+        self.assertEqual(a['forecast']['status'],'unavailable')
+        b=self.post('/api/chat',command='daily_reply',conversation_id=conversation,report_id=a['id'],
+                    expected_version=1,answer=a['options'][0],note='补货时间已核对')['messages'][-1]['result']
+        self.assertEqual(b['version'],2)
+        self.assertEqual(b['sales'],a['sales'])
+        self.assertEqual(b['owner_answer']['answer'],a['options'][0])
+
+    def test_diagnosis_freezes_shared_snapshot_and_bounds_alternating_branches(self):
+        original=self.create()
+        graph=original['investigation']['graph']
+        by_id={node['id']:node for node in graph}
+        self.assertLessEqual(len(original['investigation']['selected']),3)
+        self.assertTrue(original['investigation']['unexplored'])
+        self.assertTrue(any(n['type']=='horizontal' and n['parent_id']
+                            and by_id[n['parent_id']]['type']=='vertical' for n in graph))
+        self.assertAlmostEqual(sum(r['effect'] for r in original['factor_decomposition']['components']),
+                               original['sales']['delta'])
+        self.assertTrue(all(t['status']=='ok' for t in original['trace']))
+        with db.connect() as c:
+            c.execute("UPDATE lines SET paid=paid+100 WHERE order_id IN (SELECT id FROM orders WHERE scenario='supply')")
+        revised=self.reply(original,'supply')
+        self.assertEqual(revised['sales']['snapshot_id'],original['sales']['snapshot_id'])
+        self.assertEqual(revised['sales']['actual'],original['sales']['actual'])
+        self.assertEqual(revised['sales']['baseline_dates'],original['sales']['baseline_dates'])
+
+    def test_unregistered_branch_from_model_cannot_override_tool_scope(self):
+        with patch('backend.react_agent.invoke',return_value={'status':'ok','output':{'branch_ids':['unknown']}}):
+            result=self.create()
+        self.assertEqual(result['investigation']['routing']['selected_by'],'rules')
+        self.assertTrue(result['investigation']['selected'])
+
+    def test_shared_order_factor_and_non_additive_multi_item_orders(self):
+        result=self.create()
+        with db.connect() as c:
+            case=dict(c.execute('SELECT * FROM cases WHERE id=?',(result['case_id'],)).fetchone())
+            runner=tools.ToolRunner(c,case['scenario'],case['as_of'],case=case)
+            runner.call('get_analysis_context')
+            channel=runner.call('split_metric_by_dimension',node={},dimension='channel',metric='paid_orders_effect')
+            self.assertEqual(channel['edge'],'additive')
+            self.assertEqual(channel['reconciliation_error'],0)
+            self.assertAlmostEqual(sum(r['delta'] for r in channel['rows']),channel['parent_delta'])
+            product=runner.call('split_metric_by_dimension',node={},dimension='product',metric='paid_orders')
+            self.assertEqual(product['edge'],'association')
+            self.assertIsNone(product['reconciliation_error'])
+            self.assertTrue(all(r['share'] is None for r in product['rows']))
+            for formula in ('net-sales-v1','paid-sales-order-ticket-v1','ticket-items-price-v1',
+                            'average-price-mix-v1','refund-count-amount-v1'):
+                split=runner.call('decompose_metric',node={},formula=formula)
+                self.assertEqual(split['reconciliation_error'],0,formula)
+                self.assertAlmostEqual(sum(r['effect'] for r in split['components']),split['delta'],places=7)
+
+    def test_specialist_paths_keep_partial_evidence_separate(self):
+        self.scenario('promotion')
+        ads=self.post('/api/cases',question='今天广告与老客复购如何影响销售额？',period='today')
+        self.assertEqual(ads['ads']['metric'],'platform_attributed_voucher_sales')
+        links=ads['ads']['store_links']
+        self.assertEqual(links['status'],'partial')
+        self.assertGreater(links['linked_orders'],0)
+        self.assertLess(links['linked_orders'],links['eligible_store_orders'])
+        self.assertIn('customer-retention',ads['skills'])
+        self.assertTrue(any(r['tool']=='get_customer_cohorts' for r in ads['trace']))
+        self.scenario('service')
+        service=self.post('/api/cases',question='出杯慢和退款影响销售额吗？',period='today')
+        profile=next(x['result'] for x in service['trace'] if x['tool']=='get_fulfillment_experience')
+        self.assertGreater(profile['current']['wait_p90_minutes'],profile['baseline']['wait_p90_minutes'])
+        self.assertLess(profile['current']['coverage'],1)
+        self.assertIn('未支付取消与流失',profile['missing'])
+
+    def test_action_comparison_requires_a_complete_post_action_window(self):
+        result=self.reply(self.create(),'supply')
+        action=server.get_api('/api/case',{'id':[result['case_id']]})['actions'][0]
+        self.post('/api/action',id=action['id'],status='done',note='恢复可售')
+        self.assertEqual(self.post('/api/action/compare',id=action['id'],minutes=30)['status'],'awaiting_window')
+        self.post('/api/control',minute=905)
+        comparison=self.post('/api/action/compare',id=action['id'],minutes=30)
+        self.assertEqual(comparison['status'],'ok')
+        self.assertEqual(comparison['after_window'],[870,900])
 
     def test_ads_and_historical_funnel_do_not_mix_periods(self):
         with db.connect() as c:
@@ -278,6 +468,37 @@ class ProductTests(unittest.TestCase):
             self.assertEqual(delayed['scanner']['candidates'],[])
             self.assertFalse(normal['main_agent_trace']['delivered'])
 
+    def test_board_refresh_has_no_proactive_side_effects(self):
+        self.scenario('promotion')
+        config=self.post('/api/proactive/settings',enabled=True,interval_minutes=15)
+        with patch('backend.agent.prepare_proactive_scan',side_effect=AssertionError('dashboard started a scan')), \
+             patch('backend.chat.publish_poll',side_effect=AssertionError('dashboard dispatched a message')):
+            today=server.get_api('/api/dashboard',{'period':['today']})
+            recent=server.get_api('/api/dashboard',{'period':['hour']})
+        self.assertEqual(today['live_summary'],recent['live_summary'])
+        self.assertEqual(recent['snapshot']['as_of'],recent['sales']['scope']['as_of'])
+        self.assertEqual(today['footfall']['as_of'],today['snapshot']['as_of'])
+        self.assertNotIn('poll',today)
+        self.assertEqual(server.get_api('/api/proactive/settings',{}),config)
+        self.assertFalse(server.get_api('/api/proactive/runs',{}))
+        self.assertFalse(server.get_api('/api/conversations',{}))
+
+    def test_scheduled_scan_records_candidates_and_dispatches_independently(self):
+        self.scenario('promotion')
+        self.post('/api/proactive/settings',enabled=True,interval_minutes=15)
+        with db.connect() as c:
+            db.set_setting(c,'poll_due_at',1)
+            result=server.scheduled_proactive(c)
+            self.assertTrue(result['scanner']['candidates'])
+            self.assertTrue(result['main_agent_trace']['delivered'])
+            self.assertIsNone(server.scheduled_proactive(c))
+        runs=server.get_api('/api/proactive/runs',{})
+        self.assertEqual([run['id'] for run in runs],[result['id']])
+        config=server.get_api('/api/proactive/settings',{})
+        board=server.get_api('/api/dashboard',{})
+        self.assertNotIn('main_agent_trace',board)
+        self.assertEqual(server.get_api('/api/proactive/settings',{}),config)
+
     def test_existing_database_receives_recipe_table_without_reseeding_orders(self):
         with db.connect() as c:
             before=c.execute('SELECT COUNT(*) FROM orders').fetchone()[0]
@@ -286,6 +507,8 @@ class ProductTests(unittest.TestCase):
         with db.connect() as c:
             self.assertEqual(c.execute('SELECT COUNT(*) FROM orders').fetchone()[0],before)
             self.assertGreater(c.execute('SELECT COUNT(*) FROM recipe_ingredients').fetchone()[0],20)
-        self.assertEqual(server.POLL_INTERVAL_SECONDS,300)
+        state=server.get_api('/api/state',{})
+        self.assertFalse(state['auto'])
+        self.assertEqual(state['poll_interval_minutes'],15)
 
 if __name__=='__main__':unittest.main()

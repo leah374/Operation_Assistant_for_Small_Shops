@@ -5,7 +5,7 @@ from datetime import date, timedelta
 ROOT = Path(__file__).resolve().parents[1]
 DB = Path(os.environ.get('TEA_DB', ROOT / 'data' / 'tea.sqlite3'))
 TODAY = '2026-12-02'
-SCENARIOS = {'supply':'鲜果原料待核实','demand':'雨天商圈需求下滑','channel':'外卖暂停接单','promotion':'活动拉动增长','price':'优惠加深、金额下滑','service':'出杯延迟与退款','mixed':'供给与天气共同变化','normal':'平稳经营','stale':'订单数据延迟'}
+SCENARIOS = {'supply':'鲜果原料待核实','demand':'雨天商圈需求下滑','channel':'外卖暂停接单','delivery_check':'外卖订单异常待确认','promotion':'活动拉动增长','price':'优惠加深、金额下滑','service':'出杯延迟与退款','mixed':'供给与天气共同变化','normal':'平稳经营','stale':'订单数据延迟'}
 PRODUCTS = [
  ('p01','茉莉奶绿','茶乳饮品','经典奶茶',1600,'茉莉'),('p02','黑糖珍珠','茶乳饮品','经典奶茶',1900,'红茶'),
  ('p03','桂花轻乳','茶乳饮品','轻乳茶',1900,'乌龙'),('p04','白桃轻乳','茶乳饮品','轻乳茶',2000,'乌龙'),
@@ -60,20 +60,61 @@ def init():
         CREATE TABLE IF NOT EXISTS conversations(id TEXT PRIMARY KEY,scenario TEXT,title TEXT,active_case TEXT,created_at TEXT,updated_at TEXT);
         CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY,conversation_id TEXT REFERENCES conversations(id),role TEXT,kind TEXT,text TEXT,payload TEXT,created_at TEXT);
         CREATE INDEX IF NOT EXISTS ix_messages_conversation ON messages(conversation_id);
+        CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,conversation_id TEXT REFERENCES conversations(id),
+          scenario TEXT NOT NULL,kind TEXT NOT NULL,status TEXT NOT NULL,subject TEXT NOT NULL,
+          period TEXT,filters TEXT NOT NULL,case_id TEXT,source_id TEXT,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
+        CREATE INDEX IF NOT EXISTS ix_tasks_conversation ON tasks(conversation_id,updated_at);
+        CREATE TABLE IF NOT EXISTS task_events(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id TEXT REFERENCES tasks(id),
+          created_at TEXT NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS trace_outbox(
+          event_key TEXT PRIMARY KEY, trace_id TEXT NOT NULL, task_id TEXT, run_id TEXT,
+          kind TEXT NOT NULL, scenario TEXT NOT NULL, payload TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'pending', attempts INTEGER NOT NULL DEFAULT 0,
+          next_attempt_at INTEGER NOT NULL DEFAULT 0, last_error TEXT,
+          created_at TEXT NOT NULL, delivered_at TEXT);
+        CREATE INDEX IF NOT EXISTS ix_trace_outbox_delivery ON trace_outbox(status,next_attempt_at);
+        CREATE INDEX IF NOT EXISTS ix_trace_outbox_task ON trace_outbox(task_id,created_at);
         ''')
+        if not any(r['name']=='active_task' for r in c.execute('PRAGMA table_info(conversations)')):
+            c.execute('ALTER TABLE conversations ADD COLUMN active_task TEXT')
+        if not c.execute("SELECT 1 FROM settings WHERE key='poll_interval_minutes'").fetchone():
+            set_setting(c,'poll_interval_minutes',15)
+            set_setting(c,'poll_due_at',0)
+            if c.execute("SELECT 1 FROM settings WHERE key='auto'").fetchone():
+                set_setting(c,'auto','false')
+        from .analysis_data import migrate as migrate_analysis
+        from .footfall import migrate as migrate_footfall
+        from .merchandising import migrate as migrate_merchandising
+        from .external_feed import migrate as migrate_external_feed
+        from .wind_preferences import migrate as migrate_wind
+        migrate_wind(c)
+        from .wind_daily import migrate as migrate_wind_daily
+        migrate_wind_daily(c)
+        from .shop_memory import migrate as migrate_memory
+        migrate_memory(c)
         if c.execute('SELECT count(*) FROM products').fetchone()[0]:
             if not c.execute('SELECT 1 FROM recipe_ingredients LIMIT 1').fetchone():c.executemany('INSERT INTO recipe_ingredients VALUES(?,?,?,?)',RECIPES)
             from .daily_data import migrate
             migrate(c)
+            seed_delivery_check(c)
+            migrate_analysis(c)
+            migrate_footfall(c)
+            migrate_merchandising(c)
+            migrate_external_feed(c)
             return
         c.executemany('INSERT INTO products VALUES(?,?,?,?,?,?)',PRODUCTS)
         c.executemany('INSERT INTO recipe_ingredients VALUES(?,?,?,?)',RECIPES)
-        c.executemany('INSERT INTO settings VALUES(?,?)',[('scenario','supply'),('minute','870'),('auto','true'),('last_slot','0'),('daily_slot','')])
+        c.executemany('INSERT INTO settings VALUES(?,?)',[('scenario','supply'),('minute','870'),('auto','false'),('daily_slot','')])
         for i in range(63,0,-1): seed_day(c,(date.fromisoformat(TODAY)-timedelta(days=i)).isoformat(),'base')
         for scenario in SCENARIOS: seed_day(c,TODAY,scenario)
         seed_signals(c)
         from .daily_data import migrate
         migrate(c)
+        seed_delivery_check(c)
+        migrate_analysis(c)
+        migrate_footfall(c)
+        migrate_merchandising(c)
+        migrate_external_feed(c)
 
 def seed_day(c,day,scenario):
     rnd=random.Random(day+scenario); weekday=date.fromisoformat(day).weekday()
@@ -89,7 +130,7 @@ def seed_day(c,day,scenario):
             p=PRODUCTS[(j*7+h)%len(PRODUCTS)]
             if scenario in ['supply','mixed'] and 12<=h<16 and p[2]=='鲜果饮品' and j%4!=0: continue
             if scenario in ['demand','mixed'] and h>=11 and channel!='美团外卖' and j%3==0: continue
-            if scenario=='channel' and 12<=h<16 and channel=='美团外卖': continue
+            if scenario in ('channel','delivery_check') and 12<=h<16 and channel=='美团外卖': continue
             if scenario=='service' and 12<=h<16 and j%4==0: continue
             oid=f'{scenario}:{day}:{h}:{j}'; items=[p]
             if j%6==0: items.append(PRODUCTS[(j+h+3)%len(PRODUCTS)])
@@ -109,12 +150,30 @@ def seed_day(c,day,scenario):
         for channel,orders in accepted.items():
             # 同一渠道访问与去重支付单量匹配；线下没有客流设备，覆盖率未知。
             visits=round(orders/.22) if channel!='店内收银' else 0
+            if scenario=='delivery_check' and 12<=h<16 and channel=='美团外卖':
+                visits=round(sum(j%5==3 for j in range(count))/.22)
             c.execute('INSERT INTO traffic VALUES(?,?,?,?,?,?,?,?)',(f'{scenario}:{day}:{h}:{channel}',scenario,day,h,channel,visits,orders,1 if visits else 0))
         for k in range(4):
             spend=800+k*90; sales=4500+k*800
             if scenario in ['demand','mixed']: sales=round(sales*.65)
             if scenario=='promotion': sales=round(sales*1.5);spend=round(spend*1.2)
             c.execute('INSERT INTO ads VALUES(?,?,?,?,?,?,?,?,?,?,?)',(f'{scenario}:{day}:{h}:{k}',scenario,day,h,['双杯到店券','招牌轻乳茶'][k//2],['葡萄口播','门店实拍','桂花制作','顾客反馈'][k],spend,1200+k*100,45+k*4,sales,3+k))
+
+def seed_delivery_check(c):
+    """The merchant has no platform operation log until they confirm the incident."""
+    scenario='delivery_check'
+    if not c.execute('SELECT 1 FROM orders WHERE scenario=? LIMIT 1',(scenario,)).fetchone():
+        seed_day(c,TODAY,scenario)
+    c.execute('''INSERT OR IGNORE INTO source_watermarks
+        (id,scenario,day,source,complete_through,available_minute,quality,coverage)
+        SELECT replace(id,'watermark:channel:','watermark:delivery_check:'),
+               'delivery_check',day,source,complete_through,available_minute,quality,coverage
+        FROM source_watermarks WHERE scenario='channel' AND day=?''',(TODAY,))
+    c.execute('''INSERT OR IGNORE INTO signals
+        SELECT replace(id,'channel:','delivery_check:'),'delivery_check',day,start_minute,end_minute,
+               available_day,available_minute,type,category,channel,source,status,payload
+        FROM signals WHERE scenario='channel' AND type IN ('competitor','calendar')''')
+
 
 def seed_signals(c):
     rows=[('supply','stock_warning',720,960,'鲜果饮品','全部','库存账本','unknown',{'fact':'葡萄账面余量偏低；实际可售状态未登记','value':None}),

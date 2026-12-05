@@ -1,13 +1,16 @@
 'use strict';
 window.renderClosingReport=function(m){
   const r=m.result,part=r.selected,answer=r.owner_answer;
+  const latest=!(conversation?.messages || []).some(message=>message.kind==='daily' && message.result?.family_id===r.family_id && message.result.version>r.version);
   const links=r.evidence_links.map(e=>`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a>`).join(' · ');
   return `<h3>${esc(r.business_date)} 打烊简报 · v${r.version}</h3><p class="source-note">${r.status==='provisional'?'暂报 · ':''}截至 ${esc(r.context.as_of.slice(11,16))} · 模拟经营数据 · ${r.model.status==='ok'?'百炼模型已整理':'规则整理（模型 '+esc(r.model.status)+'）'}</p>
-  <h4>1、整体销售额</h4>${part.overall.map(f=>`<p>${esc(f.text)}</p>`).join('')}
-  <h4>2、核心贡献维度</h4>${part.contributions.map(f=>`<p>${esc(f.text)}</p>`).join('')||'<p>未发现达到阈值的核心切片，或当前数据不足。</p>'}<small>跨维度贡献不可累加；金额定位不等于因果证明。</small>
-  <h4>3、明日重要事件、销售额预测与建议</h4>${part.tomorrow.map(f=>`<p>${esc(f.text)}</p>`).join('')}<ul>${part.actions.map(f=>`<li>${esc(f.text)}</li>`).join('')}</ul>
-  <h4>4、沟通和澄清</h4>${answer?`<p>已记录：${esc(answer.answer)} ${esc(answer.note)}。未知部分继续保留。</p>`:`<p>${esc(r.question)}</p><div class="chips">${r.options.map(a=>`<button data-daily-clarify="${esc(a)}" data-report-id="${r.id}" data-version="${r.version}">${esc(a)}</button>`).join('')}</div>`}
-  <div class="message-links"><a href="/daily-data.html?report_id=${r.id}" target="_blank" rel="noopener">打开本次原数据看板</a><button data-evidence="${m.id}">查看工作流与工具</button></div><details><summary>数据来源与快照</summary><p>${links}</p></details>`;
+  <h4>整体销售额</h4>${part.overall.map(f=>`<p>${esc(f.text)}</p>`).join('')}
+  <h4>核心贡献维度</h4>${part.contributions.map(f=>`<p>${esc(f.text)}</p>`).join('')||'<p>未发现达到阈值的核心切片，或当前数据不足。</p>'}<small>跨维度贡献不可累加；金额定位不等于因果证明。</small>
+  <h4>明日事件、销售额预测和建议</h4>${part.tomorrow.map(f=>`<p>${esc(f.text)}</p>`).join('')}<ul>${part.actions.map(f=>`<li>${esc(f.text)}</li>`).join('')}</ul>
+  ${r.store_goals?.some(item=>item.kind==='goal')?`<p class="source-note">经营目标 · ${r.store_goals.filter(item=>item.kind==='goal').map(item=>esc(item.title)).join('、')}</p>`:''}
+  ${r.store_followups?.length?`<h4>待跟进</h4><ul>${r.store_followups.map(item=>`<li>${esc(item.title)} · ${esc(item.due_day)} ${clock(item.due_minute)}${item.verify_metric?' · '+esc(item.verify_metric):''}</li>`).join('')}</ul>`:''}
+  <h4>需要你确认的事</h4>${answer?`<p>已记录：${esc(answer.answer)} ${esc(answer.note)}。</p>`:!latest?'<p class="source-note">已在后续版本处理。</p>':`<p>${esc(r.question)}</p><div class="chips">${r.options.map(a=>`<button data-daily-clarify="${esc(a)}" data-report-id="${r.id}" data-version="${r.version}">${esc(a)}</button>`).join('')}</div>`}
+  <div class="message-links"><a href="/daily-data.html?report_id=${r.id}" target="_blank" rel="noopener">打开本次原数据看板</a><button data-evidence="${esc(m.id)}">查看工作流与工具</button>${r.sales?.quality==='ok'?`<button data-report-diagnosis="${esc(m.id)}">查这份简报的涨跌原因</button>`:''}${m.payload.task_id?`<button data-task-details="${esc(m.payload.task_id)}">任务记录</button>`:''}</div><details><summary>数据来源与快照</summary><p>${links}</p></details>`;
 };
 window.openDailySchedule=async function(){
   const [s,model]=await Promise.all([api('/api/daily/schedule'),api('/api/daily/model')]);

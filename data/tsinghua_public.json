@@ -1,0 +1,223 @@
+{
+  "checked_on": "2026-12-04",
+  "shop": {
+    "name": "蜜雪冰城 · 清华观畴园店",
+    "location": "清华大学校内 · 观畴园地下一层",
+    "source": "清华大学校园生活手册",
+    "source_url": "https://is.tsinghua.edu.cn/Campus-Life-Handbook.pdf#page=16"
+  },
+  "items": [
+    {
+      "id": "public:kunqu-dec6", "kind": "local", "status": "scheduled", "status_label": "校方公告",
+      "title": "12 月 6 日晚，新清华学堂有校园戏曲演出",
+      "fact": "清华大学艺术教育中心公布，昆曲《怜香伴》12 月 6 日 19:00 演出，预计约 110 分钟，地点为新清华学堂。",
+      "published_at": null, "day": "2026-12-06", "start": 1140, "end": 1250,
+      "source": "清华大学艺术教育中心", "source_url": "https://www.hall.tsinghua.edu.cn/info/pwzx_hdap/5679",
+      "region": "清华园", "sample_scope": "新清华学堂 · 校内演出", "priority": 9,
+      "limits": "公告说明演出安排，实际观众人数、散场动线和观畴园进店变化未知。",
+      "advice": "先核对场馆到观畴园的步行方向。可留意演出前和预计散场后两段进店情况，再决定是否延长备货。",
+      "check": "18:00–19:00 和约 20:50 后的进店人次及实际营业时间",
+      "media": {"type": "image", "src": "/media/qinghua-xuetang.jpg", "alt": "清华学堂校园资料照片", "caption": "清华学堂校园资料图 · 演出地点为新清华学堂", "credit": "Jucember · CC BY-SA 3.0", "credit_url": "https://commons.wikimedia.org/wiki/File:Tsinghua_Xuetang.jpg", "license_url": "https://creativecommons.org/licenses/by-sa/3.0/"}
+    },
+    {
+      "id": "public:catchphrases-2026", "kind": "hotspot", "status": "observed", "status_label": "年度流行语",
+      "title": "「手搓」「大结果」入选 2026 年流行语",
+      "fact": "《咬文嚼字》12 月 1 日发布年度流行语。手搓常用于分享自己做出来的东西，大结果也被年轻人用来认真庆祝日常的小成就。",
+      "published_at": "2026-12-01", "day": "2026-12-01",
+      "source": "《咬文嚼字》编辑部，经京报网发布", "source_url": "https://news.bjd.com.cn/2026/12/01/12050325.shtml",
+      "region": "全国公开媒体", "sample_scope": "年度编辑评选 · 近期内容选题参考", "priority": 7,
+      "limits": "年度评选没有提供当日热度、清华学生覆盖率或购买转化数据。",
+      "advice": "试一条「今天的小大结果」的校园短内容，让观众留言分享自己的成就。一条内容先测互动，不联动大额投流。",
+      "check": "本账号保存、评论和到店核销，和常规内容保持同窗口比较",
+      "media": {"type": "words", "eyebrow": "2026 年度流行语", "words": ["手搓", "大结果"], "caption": "《咬文嚼字》12 月 1 日公布"}
+    },
+    {
+      "id": "public:winter-tea-nov", "kind": "consumption", "status": "sample", "status_label": "行业观察",
+      "title": "秋冬茶饮上新聚焦暖饮和甜品口感",
+      "fact": "中国茶叶流通协会转载的秋冬报道记录了多家品牌的上新动作：茶百道推可可、芋泥等口味，奈雪于 11 月 19 日推出暖系茶饮搭配现烤甜品的系列。",
+      "published_at": "2026-11-25", "day": "2026-11-25",
+      "source": "中国茶叶流通协会 · 证券时报", "source_url": "https://ctma.com.cn/hangyeyaowen/85598.html",
+      "region": "国内连锁茶饮", "sample_scope": "品牌上新与品牌方披露的案例", "priority": 6,
+      "limits": "品牌上新能说明供给方向，观畴园店的冷热饮需求仍需单独验证。",
+      "advice": "先从现有菜单选一款可做热饮、无需增加复杂备料的单品做午后提示。观察份额和出杯速度后再决定是否增加供给。",
+      "check": "同星期同窗口的冷热饮结构、退款与出杯耗时",
+      "media": {"type": "image", "src": "/media/bubble-tea.jpg", "alt": "茶饮品类配图", "caption": "茶饮品类配图 · 与样例门店商品无关", "credit": "Lounis Aissaoui · CC0", "credit_url": "https://commons.wikimedia.org/wiki/File:Bubble-tea.jpg", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/"}
+    },
+    {
+      "id": "public:milk-nov3", "kind": "supply", "status": "observed", "status_label": "上游监测",
+      "title": "11 月第 3 周，主产省生鲜乳均价 3.11 元/公斤",
+      "fact": "农业农村部公布，11 月 19 日采集的 10 个主产省份生鲜乳均价与前一周持平，同比上涨 2.6%。",
+      "published_at": "2026-11-25", "day": "2026-11-19",
+      "source": "农业农村部畜牧兽医局", "source_url": "https://xmsyj.moa.gov.cn/jcyj/202611/t20261125_6489725.htm",
+      "region": "10 个奶业主产省份", "sample_scope": "内蒙古、河北等主产省份 · 生鲜乳周度监测", "priority": 6,
+      "limits": "这是产业上游生鲜乳价格，与校内门店获得的加工乳品、奶基底或总部结算价口径不同。",
+      "advice": "把监测数据用作询价背景。核对总部价目、配送费用、到期日与实际损耗，再判断单杯成本有无变化。",
+      "check": "同规格原料的实际到店价、每杯用量及损耗",
+      "media": {"type": "metrics", "eyebrow": "上游原料价格监测", "metrics": [{"label": "主产省生鲜乳", "value": "¥3.11", "unit": "/公斤"}, {"label": "周环比", "value": "持平"}, {"label": "同比", "value": "+2.6%"}], "caption": "采集日 2026-11-19 · 农业农村部"}
+    },
+    {
+      "id": "public:campus-access-dec12", "kind": "local", "status": "scheduled", "status_label": "校方通知",
+      "title": "清华 12 月 12 日等日期暂停校园参观",
+      "fact": "清华大学校园参观预约系统通知，12 月 12 日、19 日、20 日因校内活动暂停校园参观。",
+      "published_at": null, "day": "2026-12-12",
+      "source": "清华大学校园参观预约系统", "source_url": "https://campusvisit.tsinghua.edu.cn/",
+      "region": "清华园", "sample_scope": "校园参观预约 · 公开通知", "priority": 7,
+      "limits": "公告涉及校园参观预约，未说明校内师生通行和目标门店停业，也没有披露访客占比。",
+      "advice": "单独观察预约访客可能贡献的周末需求。师生日常备货仍按实际交易与同类周末安排。",
+      "check": "相关周末的到店人流、在校师生订单及与普通周末的差额",
+      "media": {"type": "words", "eyebrow": "校园参观预约", "words": ["12/12", "12/19", "12/20"], "caption": "校方公告列出的暂停日期"}
+    },
+    {
+      "id": "public:catering-oct", "kind": "consumption", "status": "observed", "status_label": "统计数据",
+      "title": "全国 1–10 月餐饮收入同比增长 2.2%",
+      "fact": "国家统计局发布 2026 年 1–10 月消费数据，餐饮收入 47,203 亿元，同比增长 2.2%，同期商品零售额同比增长 0.9%。",
+      "published_at": "2026-11-16", "day": "2026-11-16",
+      "source": "国家统计局", "source_url": "https://www.stats.gov.cn/zwfwck/sjfb/202611/t20261116_1965839.html",
+      "region": "全国", "sample_scope": "2026 年 1–10 月全国累计社会消费品零售统计", "priority": 5,
+      "limits": "全国餐饮总量包含多种业态，用作背景，不代表奶茶或清华校内门店增速。",
+      "advice": "先用门店同星期净销售额判断变化，再看行业背景来决定是否扩大试验。",
+      "check": "门店近四周同星期净销售额与成交订单",
+      "media": {"type": "bars", "eyebrow": "全国 1–10 月累计同比", "bars": [{"label": "餐饮收入", "value": 2.2}, {"label": "商品零售额", "value": 0.9}], "caption": "国家统计局 · 同比增速（%）"}
+    },
+    {
+      "id": "public:mixue-chain", "kind": "supply", "status": "observed", "status_label": "集团披露",
+      "title": "蜜雪集团的原料、生产和配送怎么衔接",
+      "fact": "蜜雪集团 2026 年中期业绩披露，其直采布局涉及水果、乳品、茶叶和咖啡等原料。截至 6 月末在国内有 6 个生产基地和 31 个仓库。",
+      "published_at": "2026-08-27", "day": "2026-06-30", "reference": true,
+      "source": "蜜雪冰城股份有限公司 · 2026 年中期业绩", "source_url": "https://static.cninfo.com.cn/finalpage/2026-08-27/1225515728.PDF#page=12",
+      "region": "集团国内业务", "sample_scope": "集团层面的采购、生产和配送网络披露", "priority": 5,
+      "limits": "披露未提供观畴园门店的具体供应商、采购合同、配送仓或到店价格。",
+      "advice": "门店核对总部货号、预计到店日与冷藏要求。碰到供给变化，先确认下一配送周期和可售商品，再改活动。",
+      "check": "总部到货计划、实际批次、冷藏温度与安全库存",
+      "media": {"type": "metrics", "eyebrow": "集团披露 · 2026 年上半年", "metrics": [{"label": "国内生产基地", "value": "6", "unit": "个"}, {"label": "国内仓库", "value": "31", "unit": "个"}], "caption": "上游原料采购 → 中央生产 → 仓配网络 → 门店"}
+    },
+    {
+      "id": "public:packaging-landscape", "kind": "supply", "status": "observed", "status_label": "包材企业资料",
+      "title": "包材对照样本：恒鑫生活的纸塑餐饮具",
+      "fact": "恒鑫生活 2025 年报介绍公司从事纸制和塑料餐饮具研发生产。它可作为了解杯、盖等包材规格的行业样本。",
+      "published_at": "2026-04-28", "day": "2026-04-28", "reference": true,
+      "source": "恒鑫生活 2025 年年报 · 深交所披露", "source_url": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-04-28/266822c6-49f4-4869-9ae0-c84398505bbc.PDF#page=10",
+      "region": "包材产业", "sample_scope": "上市公司年报 · 包材品类与供应能力", "priority": 3,
+      "limits": "这份资料只说明企业的业务范围，未核实其是样例门店的现行供货方。",
+      "advice": "把杯型、容量、杯盖兼容和耐热标准列成对照项。实际采购按加盟体系和现行食品接触材料要求核对。",
+      "check": "口径规格、起订量、交期和总部准入"
+    },
+  {
+    "id": "public:chagee-nishuihan-dec4",
+    "kind": "competitor",
+    "benchmark_scope": "brand",
+    "status": "observed",
+    "status_label": "品牌联名",
+    "title": "霸王茶姬 × 逆水寒：茶饮新品与游戏联动",
+    "fact": "霸王茶姬官微宣布，12 月 4 日启动与《逆水寒》的联动，活动配有茶饮新品、联名周边和游戏内外观兑换。",
+    "published_at": "2026-12-03",
+    "day": "2026-12-04",
+    "source": "霸王茶姬官方微博 · 新浪",
+    "source_url": "https://sina.cn/news/detail/5372049250059403.html",
+    "region": "品牌活动",
+    "sample_scope": "活动预告及联动玩法",
+    "priority": 8,
+    "limits": "品牌公告可核对发布内容。校内门店的参与范围、库存和实际成交未核实。",
+    "advice": "若想试校园合作，可先和一个社团做半天小批试卖，用专属兑换码记录参与人数、转化和备料，控制周边投入。",
+    "check": "活动门店、商品可售范围、活动时段和兑换转化",
+    "media": {
+      "type": "words",
+      "eyebrow": "从这次品牌动作看",
+      "words": [
+        "新品风味",
+        "游戏联动",
+        "周边兑换"
+      ],
+      "caption": "品牌官微预告"
+    }
+  },
+  {
+    "id": "public:luckin-yunnan-nov23",
+    "kind": "competitor",
+    "benchmark_scope": "brand",
+    "status": "observed",
+    "status_label": "新品上架",
+    "title": "瑞幸上新云南深烘拿铁，产地与工艺进入菜单",
+    "fact": "瑞幸产品页标注云南深烘拿铁于 11 月 23 日上市，使用云南产区的水洗咖啡豆，可选冰或热。",
+    "published_at": "2026-11-23",
+    "day": "2026-11-23",
+    "source": "瑞幸咖啡官网 · 产品详情",
+    "source_url": "https://www.lkcoffee.com/products/lattes/yunnan-dark-roast-latte",
+    "region": "品牌产品目录",
+    "sample_scope": "产品配方信息、上市日与可选规格",
+    "priority": 6,
+    "limits": "官网规格可作为菜单观察样本。门店当前价、销量和顾客评价需要另行核对。",
+    "advice": "试试把自有茶底产地或香型用一句话写进菜单，保留原配方和价格，在两个可比时段记录点单率与反馈。",
+    "check": "茶底产地可核验、文案触达、新老顾客的点单率",
+    "media": {
+      "type": "words",
+      "eyebrow": "新品设计观察",
+      "words": [
+        "云南产区",
+        "深度烘焙",
+        "冷热可选"
+      ],
+      "caption": "瑞幸产品公开说明"
+    }
+  },
+  {
+    "id": "public:chagee-q3-nov30",
+    "kind": "competitor",
+    "benchmark_scope": "brand",
+    "status": "observed",
+    "status_label": "品牌经营披露",
+    "title": "霸王茶姬三季报披露全球门店经营规模",
+    "fact": "霸王茶姬在 11 月 30 日发布三季度报告，披露季末有 7,702 家门店，较二季度末净增 63 家。",
+    "published_at": "2026-11-30",
+    "day": "2026-11-30",
+    "source": "霸王茶姬三季度披露 · 美国证监会",
+    "source_url": "https://www.sec.gov/Archives/edgar/data/2013649/000110465926132563/tm2630722d1_ex99-1.htm",
+    "region": "集团全球业务",
+    "sample_scope": "季末门店统计与集团口径",
+    "priority": 5,
+    "limits": "集团门店数是整体经营动态。清华附近是否有新开店或分流，需要另有本地证据。",
+    "advice": "品牌扩张可以作为关注线索。发现配送范围内新增门店时，记录实际开业日期、价格带和履约范围，再比较自店同档商品。",
+    "check": "本地新增点位、真实开业日期和渠道重合",
+    "media": {
+      "type": "metrics",
+      "eyebrow": "财报披露 · 2026 年三季度",
+      "metrics": [
+        {
+          "label": "期末全球门店",
+          "value": "7,702",
+          "unit": "家"
+        },
+        {
+          "label": "较上季末净增",
+          "value": "63",
+          "unit": "家"
+        }
+      ],
+      "caption": "集团季度口径"
+    }
+  },
+    {
+      "id": "public:nearby-chagee", "kind": "competitor", "status": "observed", "status_label": "校园商户档案",
+      "title": "校内还有霸王茶姬照澜院店",
+      "fact": "清华国际学者手册将霸王茶姬列在照澜院商业街。对观畴园店而言，可以把它作为校内另一种茶饮定位的观察对象。",
+      "published_at": null, "day": "2026-12-04", "reference": true,
+      "source": "清华大学国际学者手册", "source_url": "https://www.is.tsinghua.edu.cn/International.pdf#page=88",
+      "region": "清华照澜院", "sample_scope": "校园商户手册所列门店位置", "priority": 3,
+      "limits": "门店名录没有提供现行价格、经营状态、销量和优惠信息。同在校内也不能视作相同客源。",
+      "advice": "需要对标时，在同一天记录公开菜单的价格带和杯型，再确认走路动线是否重叠。",
+      "check": "公开菜单、可售时段和两店步行动线"
+    },
+    {
+      "id": "public:guanchou-video", "kind": "audience", "status": "observed", "status_label": "校园视频",
+      "title": "跟着清华官方视频看观畴园的就餐动线",
+      "fact": "清华大学「人文清华」讲坛官方账号发布了观畴园食堂探访视频，可用于了解校内就餐和购物的实际场景。",
+      "published_at": "2025-08-30", "day": "2025-08-30", "reference": true,
+      "source": "人文清华 · 哔哩哔哩", "source_url": "https://www.bilibili.com/video/BV1EwhdzEECB/",
+      "region": "清华观畴园", "sample_scope": "官方校园视频 · 历史场景参考", "priority": 4,
+      "limits": "视频是历史探访节目，未提供奶茶店近期客流、会员结构和转化数据。",
+      "advice": "先看就餐和购物路线。实地核对从食堂入口到门店的排队位置，确保自提队伍不影响通行。",
+      "check": "午餐、晚餐前后排队长度和取餐等待",
+      "media": {"type": "video", "bvid": "BV1EwhdzEECB", "caption": "人文清华 · 观畴园探访", "url": "https://www.bilibili.com/video/BV1EwhdzEECB/"}
+    }
+  ]
+}

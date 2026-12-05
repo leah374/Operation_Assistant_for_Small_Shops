@@ -1,4 +1,4 @@
-"""Five-minute proactive scanner. Produces facts and candidate actions; it never sends messages."""
+"""Build structured facts and candidate actions for each proactive scan."""
 from collections import defaultdict
 from .db import TODAY
 from .tools import ledger,scope
@@ -35,9 +35,13 @@ def scan(c,scenario,minute,sales,runner):
             units[('product',line['product'])][side]+=line['qty']
             units[('category1',line['category1'])][side]+=line['qty']
     events=[]
+    from .merchandising import launch_breaks
+    structural_branches=launch_breaks(c,sales['baseline_dates'])
     for dimension,threshold,rate,limit in [('product',3000,.35,2),('category1',8000,.25,2)]:
         accepted={'growth':0,'decline':0}
         for row in sorted(sales['dimensions'][dimension],key=lambda x:abs(x['delta']),reverse=True):
+            if dimension=='product' and row['name'] in structural_branches:
+                continue
             direction='growth' if row['delta']>0 else 'decline'
             relative=abs(row['delta'])/row['baseline'] if row['baseline']>0 else None
             if abs(row['delta'])<threshold or relative is None or relative<rate or (direction=='growth' and row['actual']<5000) or (direction=='decline' and row['baseline']<5000) or accepted[direction]>=limit:

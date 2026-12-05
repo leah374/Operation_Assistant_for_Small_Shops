@@ -1,4 +1,85 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>茶间 · 看生意，聊经营</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="workspace.css?v=2"></head><body>
-<header class="topbar"><div class="brand"><i>茶</i><span>茶间<small>青禾茶饮 · 大学城店</small></span></div><div class="controls"><label>演示情境<select id="scenario" aria-label="演示情境"></select></label><label>回放时点<input id="clock" aria-label="回放时点" type="time" min="08:00" max="23:59" step="900"></label><button data-action="advance" class="outline">推进15分钟</button><button data-action="about" class="subtle">演示说明</button></div><button class="mobile-assistant primary" data-action="toggle-chat">经营助手</button></header>
-<div class="operating-desk"><main id="dashboard" class="data-pane" aria-label="实时经营看板"><p class="loading">正在读取实时数据…</p></main><aside id="assistant" class="assistant-pane" aria-label="经营助手"><div class="assistant-head"><div class="assistant-identity"><span class="assistant-icon">✧</span><div><h2>经营助手</h2><small>一起看变化，找到下一步</small></div></div><div class="row"><button data-action="history" aria-label="历史对话" title="历史对话">◷</button><button data-action="new-chat" aria-label="新对话" title="新对话">＋</button><button data-action="toggle-chat" class="mobile-assistant" aria-label="收起助手">✕</button></div></div><div class="assistant-mode"><span>归因规则演示 · 日报支持百炼模型</span><button data-action="memory">经营记忆</button></div><div id="messages" class="messages" role="log" aria-label="经营对话" aria-live="polite"></div><div class="composer"><div class="quick-prompts"><button data-prompt="daily">今日晚报</button><button data-action="daily-settings">简报设置</button><button data-prompt="week">本周变化</button><button data-action="fact">补充现场情况</button></div><div id="context-chip"></div><form id="chat-form"><label class="sr-only" for="chat-input">向经营助手提问</label><textarea id="chat-input" rows="2" placeholder="今天销售额为什么下降？" maxlength="1500" required></textarea><div class="composer-bottom"><span id="chat-hint">可以带着左侧的数据提问</span><button id="send" class="primary" type="submit" aria-label="发送消息">发送</button></div></form><small class="composer-note">建议由你决定执行，助手不会自动调整投放、价格或采购。</small></div></aside></div>
-<dialog id="modal"><div class="modal-head"><h2 id="modal-title"></h2><button data-action="close" aria-label="关闭">✕</button></div><div id="modal-body"></div></dialog><div id="toast" role="status"></div><script src="daily-ui.js?v=1"></script><script src="workspace.js?v=3"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>门店经营看板</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="workspace.css?v=5">
+  <link rel="stylesheet" href="live-board.css?v=7">
+  <link rel="stylesheet" href="wind-feed.css?v=11">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div><h1 id="store-name">青禾茶饮 · 大学城店</h1><small id="store-caption">门店管家持续服务中</small></div>
+    </div>
+    <div class="controls">
+      <label>演示情境<select id="scenario" aria-label="演示情境"></select></label>
+      <label>回放时点<input id="clock" aria-label="回放时点" type="time" min="08:00" max="23:59"></label>
+      <button data-action="advance" class="outline">推进15分钟</button>
+      <button data-action="about" class="subtle">演示说明</button>
+    </div>
+    <button class="mobile-assistant primary" data-action="toggle-chat">经营助手</button>
+  </header>
+  <div class="operating-desk">
+    <main class="work-area" aria-label="门店经营工作台">
+      <nav class="workspace-nav" aria-label="经营工作台">
+        <button data-workspace="board" aria-current="page">实时经营看板</button>
+        <button data-workspace="wind">每日经营风向</button>
+      </nav>
+      <div id="dashboard" class="data-pane" aria-label="实时经营看板">
+        <p class="loading">正在读取实时数据…</p>
+      </div>
+      <section id="wind-panel" class="data-pane wind-panel" aria-label="每日经营风向" hidden></section>
+    </main>
+    <aside id="assistant" class="assistant-pane" aria-label="经营助手">
+      <div class="assistant-head">
+        <div class="assistant-identity">
+          <div class="avatar idle" id="assistant-avatar" aria-hidden="true">
+            <div class="avatar-orbit"></div><div class="avatar-signal"></div>
+            <div class="avatar-unit"><div class="avatar-face"><i></i><i></i><b></b></div></div>
+          </div>
+          <div><h2>经营助手</h2><small id="assistant-state" role="status">在线 · 随时可提问</small></div>
+        </div>
+        <div class="assistant-head-actions">
+          <button data-action="history" title="历史对话">历史</button>
+          <button data-action="new-chat" title="新对话">＋ 新对话</button>
+          <button data-action="toggle-chat" class="mobile-assistant" aria-label="收起助手">✕</button>
+        </div>
+      </div>
+      <div class="assistant-mode">
+        <span id="task-status">当前暂无任务</span>
+        <div class="assistant-tools"><button data-action="tasks">任务</button><button data-action="memory">经营记忆</button><button data-action="knowledge">知识库</button><button data-action="proactive-settings">主动提醒</button></div>
+      </div>
+      <div id="messages" class="messages" role="log" aria-label="经营对话" aria-live="polite"></div>
+      <div class="composer">
+        <div id="context-chip"></div>
+        <div id="assistant-shortcuts" class="assistant-shortcuts" aria-label="常用功能" hidden></div>
+        <section id="wind-shortcuts" class="wind-assistant-shortcuts" aria-labelledby="wind-shortcut-title" hidden></section>
+        <form id="chat-form">
+          <label class="sr-only" for="chat-input">向经营助手提问</label>
+          <textarea id="chat-input" rows="1" placeholder="向经营助手提问…" maxlength="1500" required></textarea>
+          <button id="send" class="primary" type="submit" aria-label="发送消息" title="发送消息">↑</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+  <dialog id="modal">
+    <div class="modal-head"><h2 id="modal-title"></h2><button data-action="close" aria-label="关闭">✕</button></div>
+    <div id="modal-body"></div>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <script src="daily-ui.js?v=4"></script>
+  <script src="demo-ui.js?v=9"></script>
+  <script src="merchandising-ui.js?v=2"></script>
+  <script src="live-board.js?v=5"></script>
+  <script src="assistant-shortcuts.js?v=5"></script>
+  <script src="wind-feed.js?v=11"></script>
+  <script src="wind-config.js?v=2"></script>
+  <script src="store-memory.js?v=3"></script>
+  <script src="knowledge-library.js?v=1"></script>
+  <script src="workspace.js?v=33"></script>
+</body>
+</html>

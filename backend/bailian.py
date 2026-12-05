@@ -14,7 +14,8 @@ def load_env():
             line=line.strip()
             if not line or line.startswith('#') or '=' not in line:continue
             key,value=line.split('=',1);key=key.strip()
-            if key in ('DASHSCOPE_API_KEY','DASHSCOPE_BASE_URL','TEA_DAILY_MODEL','TEA_MODEL_TIMEOUT'):
+            if key in ('DASHSCOPE_API_KEY','DASHSCOPE_BASE_URL','TEA_DAILY_MODEL','TEA_MODEL_TIMEOUT',
+                       'TEA_AGENT_MODEL','TEA_AGENT_MODEL_ENABLED','TEA_AGENT_TIMEOUT'):
                 os.environ.setdefault(key,value.strip().strip('"\''))
 
 def configuration():

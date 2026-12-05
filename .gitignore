@@ -9,3 +9,4 @@ data/*.sqlite3*
 results/*.guard
 *.log
 .venv/
+data/knowledge_runtime/

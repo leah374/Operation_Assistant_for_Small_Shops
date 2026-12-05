@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "articles": [
+    {"id":"industry-market-metrics","category":"industry","title":"餐饮行业统计与门店经营口径","file":"industry-market-metrics.md","summary":"餐饮收入的统计对象、宏观参照与单店交易差异。","source":"国家统计局指标解释","url":"https://www.stats.gov.cn/zs/tjws/tjzb/202301/t20230101_1903707.html"},
+    {"id":"industry-platform-vouchers","category":"industry","title":"到店餐饮的团购券、核销与取餐链路","file":"industry-platform-vouchers.md","summary":"团购购买、核销、履约与退款在交易系统里的不同含义。","source":"抖音开放平台餐饮在线点单文档","url":"https://developer.open-douyin.com/docs/resource/zh-CN/local-life/solution/in-store-dining-solution/food-online-ordering-solution/online-ordering-solution"},
+    {"id":"industry-beverage-benchmark","category":"industry","title":"现制饮品的产品定位和品牌参照","file":"industry-beverage-benchmark.md","summary":"以公开产品资料和品牌经营数据说明上新观察、定价带和商圈竞争。","source":"瑞幸产品页、霸王茶姬公开披露","url":"https://www.lkcoffee.com/products/lattes/yunnan-dark-roast-latte","sources":[{"title":"瑞幸云南深烘拿铁产品页","url":"https://www.lkcoffee.com/products/lattes/yunnan-dark-roast-latte"},{"title":"霸王茶姬 2026 年三季度经营披露","url":"https://www.sec.gov/Archives/edgar/data/2013649/000110465926132563/tm2630722d1_ex99-1.htm"}],"available_from":"2026-11-30"},
+    {"id":"operations-revenue-accounting","category":"operations","title":"经营分析中的净销售额、订单和商品组合","file":"operations-revenue-accounting.md","summary":"商品实收、退款、客单、净额变化与切片对账的概念。","source":"项目经营指标说明"},
+    {"id":"operations-availability-service","category":"operations","title":"可售、接单与出杯如何共同限制成交","file":"operations-availability-service.md","summary":"物料余量、库存预警、停售、排队和外卖接单的经营机制。","source":"项目经营知识整理"},
+    {"id":"operations-promotions-acquisition","category":"operations","title":"优惠、投放和净销售额之间的关系","file":"operations-promotions-acquisition.md","summary":"活动达标、商家让利、归因售券和可比窗口的含义。","source":"项目经营知识整理"},
+    {"id":"operations-demand-comparison","category":"operations","title":"天气、客流、节假日和可比经营日","file":"operations-demand-comparison.md","summary":"不同外部信号的时间和地域范围，以及基线可比性的判断。","source":"项目经营知识整理"},
+    {"id":"operations-product-retention","category":"operations","title":"新品留存、复购与商品组合的观察周期","file":"operations-product-retention.md","summary":"新品从首发到稳定后如何观察净额、老品迁移、顾客识别与服务承载。","source":"项目经营知识整理"},
+    {"id":"store-qinghe-profile","category":"store","store_id":"tea_001","title":"青禾茶饮 · 大学城店门店档案","file":"store-qinghe-profile.md","summary":"门店定位、商圈设置、营业时段、渠道及演示范围。","source":"本地模拟门店档案 · store_profiles"},
+    {"id":"store-qinghe-assortment","category":"store","store_id":"tea_001","title":"青禾茶饮的商品谱系与原料档案","file":"store-qinghe-assortment.md","summary":"模拟菜单、同原料商品、标准配方与履约字段。","source":"本地模拟商品目录 · products / recipe_ingredients"},
+    {"id":"store-qinghe-data-method","category":"store","store_id":"tea_001","title":"青禾茶饮的销售口径与模拟数据边界","file":"store-qinghe-data-method.md","summary":"门店成交、广告、退款、同比分组与演示时钟的可用范围。","source":"本地模拟数据源与指标字典"}
+  ]
+}

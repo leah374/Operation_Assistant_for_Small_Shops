@@ -1,143 +1,224 @@
-[
-  {
-    "name": "scope-quality",
-    "title": "口径与基线核验",
-    "types": [],
+{
+  "launch-review": {
+    "tools": ["get_launch_performance"],
+    "data": "上市日期、同档对照商品、订单行净额、成功退款和模拟单位原料成本；实物损耗和真实利润缺失。",
+    "checks": ["只看上市后，匹配同渠道同档对照。复核观察天数、订单、品类份额、退款、原料余额。建议小批留存、缩量优化或继续观察，并为下一款设单变量验证。"],
+    "counter": "未上市时段、样本不足、退款滞后、同期活动或门店缺货会削弱结论。"
+  },
+  "promotion-review": {
+    "tools": ["get_promotion_review"],
+    "data": "活动范围、目标、核销订单和行级商家优惠、净额、退款及无同档活动的匹配窗口。",
+    "checks": ["区分核销目标、参与商品净额和同范围总净额比较。按整场或相同进度核对；对照缺失时只报可证实的目标进度，再提出下次活动的对照方案。"],
+    "counter": "已达标不等同于增量。天气、人流、缺料、原价单迁移和不同预算都可能解释差异。"
+  },
+  "scope-quality-baseline": {
     "tools": [
+      "get_analysis_context",
+      "check_data_quality",
       "query_sales"
     ],
+    "data": "订单行商品实收、成功退款、共享基线日、营业窗口及来源水位。退款以观测时点可见状态回记原交易；广告售券另计。",
     "checks": [
-      "确认门店、周期、渠道和销售额口径",
-      "先判断水位与基线，缺失不等于零"
+      "先确认门店、期间、SKU/渠道及快照。对照样本应覆盖相同营业时段；周月末日以相同截止时点比较。检查当前和基线是否都有可信覆盖，保留原始整数分。"
     ],
-    "counter": "不完整交易窗不得输出经营主因",
-    "action": "等待来源恢复后重查同窗口"
+    "counter": "同步延迟时只报已知金额，标识待同步并停下；零交易在来源完整时可报告为零，基线为零时只给差额；促销或闭店导致样本可比性差时披露并保留替代对照。",
+    "output": "返回质量状态、共享基线与水位，说明需要等待的来源。补充现场事实沿用已冻结交易；显式刷新数据才创建新快照。"
   },
-  {
-    "name": "revenue-decomposition",
-    "title": "金额结构与量价拆解",
-    "types": [],
+  "quick-triage": {
     "tools": [
-      "query_sales"
+      "get_triage_summary",
+      "rank_candidate_branches",
+      "split_metric_by_dimension",
+      "decompose_metric"
     ],
+    "data": "同一快照的各维度汇总、三因素分解、已知经营事件、样本量和来源 ID。",
     "checks": [
-      "先找金额变化集中的品类、商品、渠道、客群和时段",
-      "订单与每单净额采用两期均值分解；不能直接当作经营原因"
+      "先做订单数、每单实收和退款拆解，再比较各维度的同向变化和抵消项。以绝对金额、父范围覆盖、可查证线索与问题指定维度排序。先开前两至三条路径，并保存未展开项。"
     ],
-    "counter": "不同维度和品类层级覆盖同一笔收入，不能相加",
-    "action": "先核对同向金额贡献最大的可操作单元"
+    "counter": "若某事件与限定时段直接匹配，可优先核验；净变化很小但正负抵消明显时按绝对值给出两侧；单笔团单导致变化时显示样本，不放大泛化结论。",
+    "output": "返回主要金额因素、优先分支、可能机制和下一个核验动作。未证实的经营原因保留为假设。"
   },
-  {
-    "name": "supply",
-    "title": "商品供给与替代",
-    "types": [
-      "stock_warning",
-      "supply",
-      "supply_clear"
+  "horizontal-drilldown": {
+    "tools": [
+      "split_metric_by_dimension",
+      "compare_windows",
+      "compare_control_slices"
     ],
+    "data": "固定交易集合、跨期同一维度定义、同一对照日，过滤条件沿路径继承。",
+    "checks": [
+      "从品类、渠道及营业小时看集中程度，保留同向和抵消。只有足以区分候选解释时再增加一维，例如鲜果订单按渠道，再在外卖内按小时。看受影响切片与参照切片在异动前后是否分化。"
+    ],
+    "counter": "同一多品订单可进入多个商品切片；订单计数和订单因素标记关联，不能加总。净额按订单行互斥归集仍然可加总。整体差额近零时隐藏百分比；小样本只用绝对值。",
+    "output": "给出变化额、父节点、是否可加总和未展开范围。发现主要机制后交回纵向拆解或经营核验。"
+  },
+  "revenue-factor-decomposition": {
+    "tools": [
+      "decompose_metric",
+      "split_metric_by_dimension"
+    ],
+    "data": "已确认商品行、原订单 ID、扣退款前商品实收与可见成功退款，两期同口径。",
+    "checks": [
+      "先用 net-sales-three-factor-v1 明确三项；按分项绝对金额选主导项。订单因素用两期平均实收作为共同权重切渠道或时间；客单因素转到件数和单价；退款因素看退款笔数和金额。"
+    ],
+    "counter": "分母一侧为零时，另一侧已知均值只用作公式参考并标注。向子范围重新算本地客单会形成另一套分解；仅以共同权重切分才可能加总回父订单因素。",
+    "output": "交付公式版本、单位、当期、基线、分项、加总差和零值说明。保留反向抵消项，禁止给因素附因果损失金额。"
+  },
+  "basket-price-mix": {
+    "tools": [
+      "decompose_metric",
+      "get_price_promotion_details",
+      "compare_control_slices"
+    ],
+    "data": "订单行数量、实付分摊、商品 ID；优惠使用订单原额与优惠，商品级承担方需要活动配置。",
+    "checks": [
+      "用 ticket-items-price-v1 分件数和件均价；再用 average-price-mix-v1 在商品级拆份额和同商品实际单价。比较活动商品和未活动的同规格商品，并对齐时间与渠道。"
+    ],
+    "counter": "新出现或退出商品只计组合变化，单侧价格缺失不推断调价；若优惠分摊可见但承担方未知，只报告实际支付价。若量涨价跌，呈现抵消并查询成功退款。",
+    "output": "输出按单位区分的净额、每单、每件结果及价格证据。毛利所需成本缺失时只提出核对动作。"
+  },
+  "supply-substitution": {
     "tools": [
       "get_store_events",
-      "query_sales"
+      "compare_windows",
+      "compare_control_slices",
+      "assess_hypothesis_evidence"
     ],
+    "data": "停售/接单日志、店主确认的时段、品类与渠道、商品线交易和配方。配方估算缺少损耗和实物余量。",
     "checks": [
-      "核查停售或缺料起止时间与商品范围",
-      "比较受影响商品、未受影响商品与替代品"
+      "比较停供前、中、后可比窗口，按商品对比订单数及同类替代量。核对起止与最早观测到的异动、对应渠道；若只见账面风险，询问实物和可售是否受限。"
     ],
-    "counter": "店主确认可售，或缺料发生在异动之后，应撤回供给解释",
-    "action": "确认实际可售与补料时间，恢复后观察受影响品类及替代品销售"
+    "counter": "替代商品上升可能抵消品类跌幅，作为同期迹象。确认正常可售或事件发生于异动之后则降级或反证；多个渠道状态不同分开调查；记不清保留未知。",
+    "output": "返回受影响范围、支持与反证、供给核对或恢复建议与验证窗口。无直接记录时不确认为缺货。"
   },
-  {
-    "name": "acquisition-channel",
-    "title": "营业渠道与获客",
-    "types": [
-      "channel_pause",
-      "hours",
-      "traffic"
-    ],
+  "channel-acquisition": {
     "tools": [
       "get_store_events",
       "get_funnel",
-      "query_sales"
+      "compare_windows",
+      "decompose_metric"
     ],
+    "data": "营业和接单日志、渠道订单、两期同小时访问覆盖；店内客流和平台跨期去重不默认可得。",
     "checks": [
-      "接单开关、营业变更先于异动",
-      "访问和转化必须在同渠道、同窗口、同去重口径下比较"
+      "先按渠道与营业时间定位订单差，核查接单开关，再选未停渠道同期参照。按完整小时对齐两期访问、支付与订单口径，通过质量门控后再拆会话与转化。"
     ],
-    "counter": "访问埋点范围不一致时不能进行漏斗归因",
-    "action": "核查对应渠道接单设置；具备履约能力后恢复，并复查下一完整窗口"
+    "counter": "店内缺访问记录时停在订单层；样例访问由订单模拟推算，不能用于证明某渠道客流变化。暂停后访问仍高时优先检查可接单与履约容量。",
+    "output": "给出渠道事实和关键缺口；具备承载力再恢复渠道，复查对应窗口订单与退款。"
   },
-  {
-    "name": "pricing-promotion",
-    "title": "价格与促销",
-    "types": [
-      "price",
-      "promotion"
-    ],
+  "fulfillment-refund": {
     "tools": [
-      "get_store_events",
-      "query_sales"
+      "get_fulfillment_experience",
+      "decompose_metric",
+      "compare_windows",
+      "assess_hypothesis_evidence"
     ],
+    "data": "成功退款交易和可见时点、出杯观察、反馈样本及覆盖率。未支付取消和独立客服工单另需来源。",
     "checks": [
-      "核查实际到手价格、优惠承担方与生效范围",
-      "区分销售额增长、客单变化与利润变化"
+      "先验证退款金额和回记日，再拆退款单数和每单退款额。按同范围比较有记录订单的 P90、退款原因和反馈分布；检查出杯或取消发生时间是否与异常相符。"
     ],
-    "counter": "活动时间错开或未参加商品同幅变化时，应降低解释优先级",
-    "action": "复核优惠叠加与适用范围，比较活动组和非活动组，取得成本后再决定续投或续券"
+    "counter": "迟到的退款可解释报表修订；少量反馈或覆盖变化不可证明整体服务退化。无未支付取消来源时不估流失金额；周月复购影响需观察后续同客群。",
+    "output": "分别汇报直接可对账退款、部分覆盖的履约事实和待核验的体验假设。下一窗口同时看待制作单、等待时长和退款。"
   },
-  {
-    "name": "fulfillment-experience",
-    "title": "现场服务与顾客体验",
-    "types": [
-      "service",
-      "review",
-      "refund"
-    ],
-    "tools": [
-      "get_store_events",
-      "query_sales"
-    ],
-    "checks": [
-      "核查KDS覆盖、出杯时长、取消退款及原因",
-      "复购影响需要后续观察，不用当天差评直接推断当天全店损失"
-    ],
-    "counter": "仅有少量差评，或时长样本缺失，无法确认整体体验原因",
-    "action": "优先处理已支付待制作订单和退款原因，记录峰值排队，复查下一窗口退款率"
-  },
-  {
-    "name": "external-demand",
-    "title": "天气商圈与市场",
-    "types": [
-      "weather",
-      "peer",
-      "competitor",
-      "district",
-      "calendar",
-      "season"
-    ],
+  "weather-calendar": {
     "tools": [
       "get_category_signals",
-      "query_sales"
+      "compare_control_slices",
+      "compare_windows",
+      "assess_hypothesis_evidence"
     ],
+    "data": "实际天气或当期调查信号、日历、地域、有效时间与发布时间；未来预报只可用于提醒。",
     "checks": [
-      "验证当期时间、地域、品类和客群覆盖",
-      "用渠道及冷热饮结构检验机制；同行只作外部参照"
+      "对齐区域和发布时间及天气起止；比较变化前后、到店与外卖、受影响与参照品类；核对同星期日是否遇到调休或缩短营业。"
     ],
-    "counter": "晚于异动的天气或竞品活动不能解释此前变化；全市数据不能替代本商圈",
-    "action": "核对到店与外卖变化，按已确认预订单分批备料，观察天气变化后客流恢复情况"
+    "counter": "仅预报不能解释已发生交易。雨与缺料同时出现时分别查受影响范围，把共同现象留作多因素；无消费可比样本时不给天气系数。",
+    "output": "输出实际观测相符、待确认或排除，以及在渠道和营业条件不变下可复查的窗口。"
   },
-  {
-    "name": "advertising",
-    "title": "广告计划与素材核查",
-    "types": [],
+  "hypothesis-validation": {
+    "tools": [
+      "assess_hypothesis_evidence",
+      "compare_windows",
+      "compare_control_slices",
+      "get_store_events"
+    ],
+    "data": "带事件/交易引用、已知时点、对象、持续时间、来源级别及可比范围。",
+    "checks": [
+      "把假设写成可检查的预期，例如外卖停单后对应渠道订单降而店内不同比例降。保存支持与反证；先核事件是否覆盖异动与对象，再检查方向及替代解释。"
+    ],
+    "counter": "早于或晚于观察窗的事实不解释该窗口。确认日志可作为经营线索；天气、同行与反馈的相关性不自动识别因果。冲突证据必须保留，已被更正的旧记录不能继续支持结论。",
+    "output": "用 supported、hypothesis、refuted 或 insufficient 区分。证据足够给行动时停止，保留待定与可对账金额。"
+  },
+  "clarification-planning": {
+    "tools": [
+      "get_analysis_context",
+      "request_owner_clarification",
+      "get_store_events",
+      "save_analysis_step"
+    ],
+    "data": "当前诊断版本、待核验问题、未知范围、已答事实与反证。",
+    "checks": [
+      "优先选择能改变建议或区分两种解释、且系统无法直接读取的事实。写明日期/时段、品类或渠道，给确认、否认、记不清选项。把问题交给主 Agent，并保存待答状态。"
+    ],
+    "counter": "同范围已回答则停止重复追问；记不清保持未知，不替换为正常。更正原事实时保留历史；不同范围的回答不能自动外推到当前分支。",
+    "output": "返回唯一问题、选项、问题适用范围和重跑条件；记录事实版本后沿同一事务保存新诊断。"
+  },
+  "action-verification": {
+    "tools": [
+      "compare_after_action",
+      "compare_control_slices",
+      "get_analysis_context",
+      "save_analysis_step"
+    ],
+    "data": "诊断范围、候选证据、行动确认时间、执行前后等长窗口，必要时含参照组。",
+    "checks": [
+      "为建议定义范围、先决条件、负责人、时限、指标和停止条件。店主标记完成后，从执行时点取等长窗口，核对同范围订单、净额与退款；观察参照范围有没有一起变。"
+    ],
+    "counter": "行动完成仅说明执行；前后不足、打烊、或中途又有新活动时明确范围。没有可信比较组时只汇报观察变化；销售额改善不能推断利润提升。",
+    "output": "返回行动状态、前后实测、可比限制及是否继续观察。"
+  },
+  "customer-retention": {
+    "tools": [
+      "get_customer_cohorts",
+      "split_metric_by_dimension",
+      "compare_control_slices"
+    ],
+    "data": "订单客群标签、可匿名连接的模拟顾客 ID、识别覆盖率及历史窗口。新客标签和首次可见需区分。",
+    "checks": [
+      "先比较新客、老客、未识别的金额与单量，检查识别率两期是否可比。身份覆盖足够时计算可识别样本中的重复交易占比及两个窗口 ID 重合，分渠道复核。"
+    ],
+    "counter": "跨渠道身份无法统一时保留未知；两窗口重合率有观测截断且不代表所有顾客的留存率。老客变化也可能受识别覆盖、优惠或商圈影响。",
+    "output": "返回已识别样本的分母、覆盖率和重复交易口径，低覆盖时只报告标签分布和缺口。"
+  },
+  "advertising-chain": {
     "tools": [
       "get_ad_performance",
-      "query_sales"
+      "split_metric_by_dimension",
+      "assess_hypothesis_evidence"
     ],
+    "data": "计划素材报表、花费、曝光、点击、归因售券；可取得时使用券到门店订单映射及其可见时间。",
     "checks": [
-      "独立核对花费、计划、素材、售券归因窗口",
-      "有订单到核销映射后才讨论对门店销售额的影响"
+      "在完整小时比较计划和素材，分别核对花费、归因额、转化。再看能直接关联的门店订单及映射覆盖；只对本诊断时段与门店窗交集做金额报告。"
     ],
-    "counter": "平台售券归因额不是门店收入，也不是因果增量",
-    "action": "核查计划投放状态、素材和归因延迟；取得核销映射前不据门店单小时涨跌直接增减预算"
+    "counter": "最新小时未结算时降级；无映射时只报告广告平台表现。有映射仅报可关联门店交易；样本不完整时不推总投产，也不凭关联计算增量。",
+    "output": "输出两个独立口径、各自窗口与覆盖率。建议先核到账和履约承载，再决定预算。"
+  },
+  "district-competition": {
+    "tools": [
+      "get_category_signals",
+      "compare_windows",
+      "compare_control_slices",
+      "assess_hypothesis_evidence"
+    ],
+    "data": "地域、事件实际起止、公开或店主来源、发布时间及样本规模。模拟竞品无真实成交。",
+    "checks": [
+      "检查门店与事件的覆盖区域、时间和潜在影响渠道。比较活动前后及到店和外卖。同行指标仅作背景，核对样本是否同品类与营业时段。"
+    ],
+    "counter": "晚于异动的竞品活动可排除该时间窗；公开促销未被核验时仅为候选。周边客流增加但该品类下降时查承接、排队和价格；缺可信对照不估损失。",
+    "output": "保存事件出处、范围、候选与反证；输出店主能检查的现场线索与下一观察窗口。"
+  },
+  "external-factors": {
+    "tools": ["get_local_market_signals","get_neighborhood_signals","get_online_trend_signals","get_competitor_signals","get_weather_observations","get_local_event_signals","get_calendar_signals","compare_event_windows"],
+    "data": "本地市场、周边、网络、竞品、天气、实际事件与日历快照。每项保留来源、可用时间、地域、样本和适用窗口。",
+    "checks": ["分别召回七类线索并对齐观察期","对优先线索比较事件窗口、起止和互斥参照，与内部运营变化交叉核对"],
+    "counter": "预报、排期、网络热度和竞品动作只能做背景；地区或时间不匹配时排除。",
+    "output": "七类来源覆盖、同期候选、反证、证据引用和待查项。"
   }
-]
+}
