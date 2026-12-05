@@ -96,8 +96,36 @@ async function refreshChat(scroll=false,force=false){
         if(proactive&&!busy)animateAssistant('proactive',2500);
     }
 }
-function diagnosisHtml(m){const r=m.result;if(!r)return '<p>诊断记录暂不可用。</p>';const latest=m.case?.revision===r.version;const interesting=(r.candidates||[]).filter(x=>x.status!=='refuted');const unique=interesting.filter((x,i,arr)=>arr.findIndex(y=>y.skill===x.skill&&y.status===x.status)===i);const reference=r.memory_matches?.rows?.length||0;
-return `<div class="row"><span class="pill">${labels[r.status]}</span><small class="${latest?'muted':'old-version'}">v${r.version}${latest?'':' · 已有新版本'}</small></div><p>${esc(m.text)}</p>${merchandisingReviewHtml(r.merchandising)}${r.status==='awaiting_scope'&&latest?`<div class="chips">${Object.entries(state.periods).map(([k,v])=>`<button data-scope="${k}" data-msg="${m.id}">${esc(v)}</button>`).join('')}</div>`:''}${unique.slice(0,3).map(x=>`<div class="mini-facts"><b>${esc(x.title)}</b> <span class="pill ${x.status==='supported'?'green':''}">${labels[x.status]}</span><small>${esc(x.reason)}</small></div>`).join('')}${r.question&&r.status!=='awaiting_scope'&&latest?`<div class="notice"><b>还需要你确认：</b>${esc(r.question)}</div><div class="chips">${(r.options||[]).map(x=>`<button data-reply="${esc(x)}" data-msg="${m.id}">${esc(x)}</button>`).join('')}</div>`:''}${r.actions?.length?`<details ${r.status==='completed'&&latest?'open':''}><summary>接下来怎么做 · ${r.actions.length} 项</summary>${m.actions.map(a=>`<div class="action"><b>${esc(a.title)}</b><p>${esc(a.owner)} · ${esc(a.due)} · ${labels[a.status]}</p><p>验证：${esc(a.success_metric)}</p>${a.note?`<p>执行记录：${esc(a.note)}</p>`:''}${latest?`<button class="quiet" data-follow-action="${a.id}" data-msg="${m.id}">记录结果</button>${a.status==='done'?`<button class="quiet" data-verify-action="${a.id}">比较执行前后</button>`: ''}`:''}</div>`).join('')}</details>`:''}${reference?`<p class="source-note">参考了 ${reference} 条适用经验，仍以当期事实为准。</p>`:''}${r.version>1?'<p class="comparison">已根据补充事实重新核验；旧版本和旧建议保留在对话中。</p>':''}<div class="message-links"><button data-evidence="${m.id}">看证据与取证过程</button>${latest&&r.status!=='awaiting_scope'?`<button data-correct="${m.id}">补充 / 更正</button><button data-recheck="${m.id}">重新取证</button>`:''}<button data-export="${m.id}">导出</button></div>`}
+function diagnosisHtml(m){
+    const r=m.result;
+    if(!r)return '<p>诊断记录暂不可用。</p>';
+    const latest=m.case?.revision===r.version;
+    const brief=r.brief_answer;
+    const merchandising=merchandisingReviewHtml(r.merchandising);
+    const scope=r.status==='awaiting_scope'&&latest
+        ?`<div class="chips">${Object.entries(state.periods).map(([k,v])=>`<button data-scope="${k}" data-msg="${m.id}">${esc(v)}</button>`).join('')}</div>`:'';
+    const question=r.question&&r.status!=='awaiting_scope'&&latest
+        ?`<div class="notice"><b>${esc(r.question)}</b></div><div class="chips">${(r.options||[]).map(x=>`<button data-reply="${esc(x)}" data-msg="${m.id}">${esc(x)}</button>`).join('')}</div>`:'';
+    const actions=(m.actions||[]).map(action=>`<div class="action"><b>${esc(action.title)}</b>
+        <p>${esc(action.owner)} · ${esc(action.due)} · ${labels[action.status]}</p>
+        <p>复查 ${esc(action.success_metric)}</p>
+        ${action.note?`<p>${esc(action.note)}</p>`:''}
+        ${latest?`<button class="quiet" data-follow-action="${action.id}" data-msg="${m.id}">记录结果</button>
+            ${action.status==='done'?`<button class="quiet" data-verify-action="${action.id}">比较执行前后</button>`:''}`:''}</div>`).join('');
+    return `<div class="row"><span class="pill">${labels[r.status]}</span><small class="${latest?'muted':'old-version'}">v${r.version}${latest?'':' · 已有新版本'}</small></div>
+        ${brief?`<div class="diagnosis-brief"><p><strong>${esc(brief.conclusion)}</strong></p>
+            <p><b>建议</b> ${esc(brief.suggestion)}</p>
+            <p><b>待验证</b> ${esc(brief.uncertainty)}</p>
+            <p class="source-note">${esc(brief.evidence)}</p></div>`:`<p>${esc(m.text)}</p>`}
+        ${scope}${question}
+        ${merchandising?`<details><summary>新品与活动明细</summary>${merchandising}</details>`:''}
+        ${actions?`<details><summary>行动与复查记录</summary>${actions}</details>`:''}
+        ${r.version>1?'<p class="comparison">已用新证据复核同一诊断。</p>':''}
+        <div class="message-links"><button data-evidence="${m.id}">看证据与取证过程</button>
+            ${latest&&r.status!=='awaiting_scope'?`<button data-correct="${m.id}">补充 / 更正</button>
+            <button data-recheck="${m.id}">重新取证</button>`:''}
+            <button data-export="${m.id}">导出</button></div>`;
+}
 function dailyHtml(m){if(m.result?.workflow_version)return window.renderClosingReport(m);const r=m.result,s=r.sales;return `<h3>${r.period==='yesterday'?'昨日完整晚报':'今日经营简报'}</h3><p>${esc(m.text)}</p><div class="report-amount">${cash(s.actual)}<small>${s.quality==='ok'?`较可比 ${delta(s.delta)} · ${pct(s.pct)}`:'数据未完整，暂不归因'}</small></div>${s.quality==='ok'?(r.groups.find(g=>g.key==='category1')?.rows||[]).slice(0,3).map(x=>`<div class="mini-facts">${esc(x.name)} <b>${delta(x.delta)}</b><small>金额贡献 ${pct(x.score)}，不代表已证明原因</small></div>`).join(''):'<p class="muted">先恢复来源，再判断经营情况。</p>'}<p>${esc(r.forecast.text)}</p><details><summary>晚报如何生成</summary>${steps(r.nodes)}<p class="source-note">${esc(r.forecast.basis)}</p></details><p><b>${r.period==='yesterday'?'昨天':'今天'}有什么特别情况？</b></p><div class="chips">${r.options.map(x=>`<button data-daily-fact="${esc(x)}" data-msg="${m.id}">${esc(x)}</button>`).join('')}</div>${r.events.rows?.some(e=>e.source==='店主确认')?'<p class="source-note">已纳入店主补充的现场事实。</p>':''}<div class="message-links"><button data-report-diagnosis="${m.id}">继续查原因</button><button data-evidence="${m.id}">看数据与工作流</button></div>`}
 const avatarText = {
     idle: '在线 · 随时可提问', scanning: '正在后台检查异常',
@@ -203,8 +231,8 @@ async function checkProactiveActivity(){
         }
     }catch{}finally{readingProactiveActivity=false}
 }
-function factType(text){return /正常|没(有)?缺|没有停售/.test(text)?'supply_clear':/记不清|跳过|不知道/.test(text)?'unknown':/无特别|没异常/.test(text)?'none':/缺料|缺货|停售/.test(text)?'supply':/优惠/.test(text)?'promotion':/周边/.test(text)?'district':'unknown'}
-function factForm({message=null,type='unknown',note='',report=null,poll=null}={}){const r=message?.result,s=r?.sales,trigger=r?.evidence?.find(e=>e.type==='stock_warning'&&e.aligned),day=s?.scope.current.at(-1)||report?.sales.scope.current.at(-1)||poll?.result?.sales?.scope?.current?.at(-1)||state.day,start=Math.max(s?.scope.start||report?.sales.scope.start||poll?.result?.sales?.scope?.start||Math.max(480,state.minute-60),trigger?.start_minute||0),end=Math.min(s?.scope.end||report?.sales.scope.end||poll?.result?.sales?.scope?.end||Math.max(481,state.minute),trigger?.end_minute||1440);const cat=trigger?.category||(type==='supply'?'鲜果饮品':'全部'),channel=trigger?.channel||'全部';
+function factType(text){return /暂停接单|停止接单|关了接单/.test(text)?'channel_pause':/正常接单/.test(text)?'none':/正常|没(有)?缺|没有停售/.test(text)?'supply_clear':/记不清|跳过|不知道/.test(text)?'unknown':/无特别|没异常/.test(text)?'none':/缺料|缺货|停售/.test(text)?'supply':/优惠/.test(text)?'promotion':/周边/.test(text)?'district':'unknown'}
+function factForm({message=null,type='unknown',note='',report=null,poll=null}={}){const r=message?.result,s=r?.sales,trigger=r?.evidence?.find(e=>e.type==='stock_warning'&&e.aligned),day=s?.scope.current.at(-1)||report?.sales.scope.current.at(-1)||poll?.result?.sales?.scope?.current?.at(-1)||state.day,start=Math.max(s?.scope.start||report?.sales.scope.start||poll?.result?.sales?.scope?.start||Math.max(480,state.minute-60),trigger?.start_minute||0),end=Math.min(s?.scope.end||report?.sales.scope.end||poll?.result?.sales?.scope?.end||Math.max(481,state.minute),trigger?.end_minute||1440);const cat=trigger?.category||(type==='supply'?'鲜果饮品':'全部'),channel=r?.clarification?.scope?.channel||trigger?.channel||'全部';
 modal(message?'补充这一诊断的现场事实':'告诉助手现场发生了什么',`<form id="fact-form" data-msg="${message?.id||''}" data-report="${report?.period||''}" data-poll-task="${esc(poll?.payload?.task_id||'')}"><p class="muted">${message?`这条补充会更新同一诊断 v${r.version}，不用重问一次。`:'保留你的原话、日期与影响范围，作为后续取证依据。'}</p><div class="form-grid"><label>发生了什么<select name="type">${options({supply:'已发生缺料 / 商品停售',supply_clear:'已核对：正常可售',channel_pause:'临时闭店 / 暂停接单',promotion:'线下优惠 / 活动',service:'出杯或服务问题',district:'周边活动 / 施工',none:'无特别情况',unknown:'记不清 / 跳过'},type)}</select></label><label>业务日期<input name="day" type="date" value="${day}" max="${state.day}" required></label><label>开始时间<input name="start" type="time" value="${clock(Math.min(start,end-1))}" required></label><label>结束 / 本次确认截至<input name="end" type="time" value="${clock(end)}" required></label><label>影响品类<select name="category">${listOptions(['全部',...state.categories],cat)}</select></label><label>影响渠道<select name="channel">${listOptions(['全部',...state.channels],channel)}</select></label></div><label>你的补充<textarea name="note" maxlength="1000" required placeholder="哪些商品、何时开始、现在是否已经恢复">${esc(note)}</textarea></label><p class="source-note">预填范围供你核对；不确定就选择“记不清”，不会被解释为现场正常。</p><div class="form-actions"><button type="button" class="outline" data-action="close">取消</button><button type="submit" class="primary">保存并继续对话</button></div></form>`)}
 function investigationHtml(result){
     if(!result.investigation)return '';
@@ -294,7 +322,7 @@ async 'new-chat'(){if(busy)return;conversation=await api('/api/chat/new',{scope:
 older(){messageLimit+=30;renderChat(false)},
 'all-categories':async()=>{parent='全部';dimension='category1';await refreshBoard()},
 baseline:()=>modal('销售额口径与可比基线',`<p>主指标：已确认成交的商品实收减成功退款。抖音到店按核销交易计入，未核销售券、充值、配送费不计入；不等同于利润。</p><p>小时/日：从此前4个同星期日选全店金额居中的代表日，全部维度共用。周/月：前一个等长周期，最后一天截到相同时点。</p><p>贡献＝切片金额差 ÷ 整体金额差。负数为抵消项，同维度合计100%；跨维度与一二级品类不可累加。整体差额绝对值不足¥1时不显示比例。</p><pre>${esc(JSON.stringify(dash.sales.baseline_samples,null,2))}</pre>`),
-async about(){const r=await api('/api/registry');modal('一张看板，一个经营助手',`<p>实时看板展示门店经营，经营风向汇总已发布的外部信息。晚报是助手的一条工作流；深度归因在对话中持续取证；经验在后台保存，随时追溯。</p><p>当前使用64个业务日、9种情境的模拟数据。支持确定性归因流程，主 Agent 和归因子 Agent 可调用百炼推理模型；不可用时使用规则兜底。</p><h3>技能</h3>${r.skills.map(s=>`<details><summary>${s.title}</summary><p>${s.checks.map(esc).join('；')}</p><p>反证：${esc(s.counter)}</p></details>`).join('')}<details><summary>工具与模型接口</summary><pre>${esc(JSON.stringify({tools:r.tools,model_slots:r.model_slots},null,2))}</pre></details>`)}
+async about(){const r=await api('/api/registry');modal('一张看板，一个经营助手',`<p>实时看板展示门店经营，经营风向汇总已发布的外部信息。晚报是助手的一条工作流；深度归因在对话中持续取证；经验在后台保存，随时追溯。</p><p>当前使用64个业务日及多种情境的模拟数据。支持确定性归因流程，主 Agent 和归因子 Agent 可调用百炼推理模型；不可用时使用规则兜底。</p><h3>技能</h3>${r.skills.map(s=>`<details><summary>${s.title}</summary><p>${s.checks.map(esc).join('；')}</p><p>反证：${esc(s.counter)}</p></details>`).join('')}<details><summary>工具与模型接口</summary><pre>${esc(JSON.stringify({tools:r.tools,model_slots:r.model_slots},null,2))}</pre></details>`)}
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled||b.type==='submit'&&b.closest('form'))return;b.disabled=true;try{
 if(b.dataset.workspace)await openWorkspace(b.dataset.workspace);

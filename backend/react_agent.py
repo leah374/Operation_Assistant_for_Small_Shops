@@ -192,7 +192,10 @@ class AttributionLoop:
         if 'components' in result:
             brief['components']=[{'factor':x['factor'],'effect':x['effect']} for x in result['components']]
         if 'rows' in result and isinstance(result['rows'],list):
-            brief['top_rows']=[{'name':x.get('name'),'delta':x.get('delta')} for x in result['rows'][:3]]
+            brief['top_rows']=[{k:x[k] for k in ('name','delta','channel','visits','orders') if k in x}
+                               for x in result['rows'][:4]]
+        if 'window' in result:
+            brief['window']=result['window']
         if 'candidates' in result:
             brief['candidates']=[{k:x[k] for k in ('skill','status','evidence_ids','event_window_delta_fen') if k in x}
                                  for x in result['candidates'][:5]]

@@ -303,7 +303,8 @@ def respond(c,scenario,data):
             p,_=parse_scope(text,None,{})
             if last['status']=='awaiting_scope' and p and text.rstrip('。！!?？') in tasking.PERIOD_ANSWERS:
                 command='scope';data={**data,'period':p,'case_id':case['id'],'expected_version':case['revision']}
-            elif not context and last.get('question') and not any(w in text for w in ('多少','为什么','原因','排名','哪个','哪些')) and any(w in text for w in ('缺料','缺货','正常可售','记不清','不知道','没异常','无特别')):
+            elif not context and last.get('question') and not any(w in text for w in ('多少','为什么','原因','排名','哪个','哪些')) and any(w in text for w in (
+                    '缺料','缺货','正常可售','暂停接单','关了接单','正常接单','记不清','不知道','没异常','无特别')):
                 command='clarification_draft';data={**data,'case_id':case['id'],'expected_version':case['revision']}
         if command=='ask':
             scoped_context={**context,'filters':infer_filters(c,text,context.get('filters',{}))}

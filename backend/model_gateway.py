@@ -67,6 +67,14 @@ def invoke(slot, context):
         'stream': False, 'enable_thinking': True,
         'reasoning_effort': 'xhigh' if slot == 'attribution_step' else 'high',
         'response_format': {'type': 'json_object'}, 'max_completion_tokens': 8192}
+    if cfg['model'].startswith('qwen4') and slot in {'intent','attribution_router','attribution_step'}:
+        # Finite action selection needs a small response within the interactive deadline.
+        payload.pop('reasoning_effort')
+        payload['max_completion_tokens']=896
+        if slot=='intent':
+            payload['enable_thinking']=False
+        else:
+            payload['thinking_budget']=512 if slot=='attribution_step' else 256
     request = Request(cfg['base_url'] + '/chat/completions', data=json.dumps(payload, ensure_ascii=False).encode(),
                       headers={'Authorization': 'Bearer ' + os.environ['DASHSCOPE_API_KEY'],
                                'Content-Type': 'application/json'}, method='POST')
@@ -88,8 +96,10 @@ def invoke(slot, context):
                 'elapsed_ms': round((time.perf_counter() - start) * 1000)}
     except HTTPError as e:
         return {'status': 'provider_error', 'slot': slot, 'model': cfg['model'], 'http_status': e.code, 'output': None}
-    except (URLError, TimeoutError, OSError):
-        return {'status': 'network_error', 'slot': slot, 'model': cfg['model'], 'output': None}
+    except (URLError, TimeoutError, OSError) as error:
+        status='timeout' if isinstance(error,TimeoutError) or isinstance(getattr(error,'reason',None),TimeoutError) else 'network_error'
+        return {'status':status,'slot':slot,'model':cfg['model'],'output':None,
+                'elapsed_ms':round((time.perf_counter()-start)*1000)}
     except (ValueError, KeyError, TypeError, IndexError):
         return {'status': 'invalid_output', 'slot': slot, 'model': cfg['model'], 'output': None}
 

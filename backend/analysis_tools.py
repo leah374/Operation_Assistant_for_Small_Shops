@@ -495,6 +495,9 @@ class AnalysisTools:
         supply = next((r for r in candidates if r['skill']=='supply' and r['status']=='hypothesis'),None)
         checked_supply=supply or next((r for r in candidates if r['skill']=='supply' and r['status']=='refuted'
                                        and any(e['type']=='supply_clear' and e['id'] in r['evidence_ids'] for e in events)),None)
+        online=next((row for row in sorted(self.sales['dimensions']['channel'],key=lambda row:row['delta'])
+                     if row['name']!='店内收银' and self.sales['delta']<=-2500 and
+                     row['delta']<=self.sales['delta']*.6),None)
         checked={'unknown','none','supply_clear','supply'}
         def covers(event):
             window=self.sales['scope']
@@ -502,7 +505,8 @@ class AnalysisTools:
             if checked_supply:
                 target=checked_supply['scope']
                 return event.get('category') in ('全部',target['category']) and event.get('channel') in ('全部',target['channel']) and event['day']==target['day'] and event['start_minute']<=max(target['start'],window['start']) and event['end_minute']>=min(target['end'],window['end'])
-            return event.get('category') in ('全部',self.filters.get('category1')) and event.get('channel') in ('全部',self.filters.get('channel')) and event['start_minute']<=window['start'] and event['end_minute']>=window['end']
+            target_channel=self.filters.get('channel') or (online or {}).get('name')
+            return event.get('category') in ('全部',self.filters.get('category1')) and event.get('channel') in ('全部',target_channel) and event['start_minute']<=window['start'] and event['end_minute']>=window['end']
         if any(e['type'] in checked and e['aligned'] and covers(e) for e in events):
             return {'status':'answered','question':None,'options':[]}
         if supply:
@@ -510,6 +514,11 @@ class AnalysisTools:
             return {'status':'awaiting_input','question':f'对应时段{name}是否确实缺料或停售？',
                     'options':['确有缺料或停售','正常可售','记不清'],'scope':supply['scope']}
         if not any(r['status']=='supported' for r in candidates) and self.sales['delta']<=-2500:
+            if online:
+                channel=online['name']
+                return {'status':'awaiting_input','question':f'{channel}下滑最明显。对应时段有暂停接单或修改营业设置吗？',
+                        'options':['确认暂停接单','正常接单','记不清'],
+                        'scope':{**self.sales['scope'],'channel':channel}}
             return {'status':'awaiting_input','question':'对应时段是否有临时闭店、暂停接单或线下活动？',
                     'options':['有临时变化','无特别情况','记不清'],'scope':self.sales['scope']}
         return {'status':'not_needed','question':None,'options':[]}

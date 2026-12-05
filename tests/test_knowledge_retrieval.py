@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from backend import knowledge_base, server
+from backend import knowledge_base
 
 
 class KnowledgeRetrievalTests(unittest.TestCase):
@@ -25,8 +25,8 @@ class KnowledgeRetrievalTests(unittest.TestCase):
     def test_store_visibility_and_replay_date(self):
         doc='store-qinghe-assortment'
         with self.assertRaises(ValueError):
-            server.get_api('/api/knowledge/article',{'scope':['public'],'id':[doc]})
-        article=server.get_api('/api/knowledge/article',{'scope':['demo'],'id':[doc]})
+            knowledge_base.article(doc)
+        article=knowledge_base.article(doc,store_id='tea_001')
         self.assertGreaterEqual(len(article['sections']),3)
         self.assertTrue(all(section['text'] for section in article['sections']))
         self.assertEqual(knowledge_base.articles('store',store_id='unknown'),[])

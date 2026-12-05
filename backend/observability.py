@@ -314,6 +314,11 @@ def from_chat(c, thread, key, scenario, started_at):
             steps.append(_model_step('attribution_step', turn['decision']))
     if investigation.get('lanes'):
         steps.append(pipeline[2])
+    if detail.get('brief_answer'):
+        steps.append({'name':'attribution.store_owner_brief','type':'span',
+                      'input':{'assessment':investigation.get('synthesis',{}).get('assessment'),
+                               'evidence_refs':investigation.get('synthesis',{}).get('supported_refs')},
+                      'output':detail['brief_answer']})
     enqueue(c, key, kind, scenario, task_id=task_id,
             run_id=p.get('run_id') or p.get('case_id'),
             session_id=task_id or thread.get('thread', {}).get('id'), started_at=started_at,

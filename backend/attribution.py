@@ -1,14 +1,9 @@
 """Bounded investigation of revenue changes. Main chat owns routing and delivery."""
 from .skills import LEGACY_CATALOG
 from .attribution_harness import collect, synthesis
-from .tools import DIMENSIONS, PERIODS, ToolRunner
+from .tools import PERIODS, ToolRunner
 from .merchandising import review_topics
 from .external_feed import relevance as external_relevance
-FACTOR_LABELS = {
-    'paid_orders_effect':'支付订单数',
-    'ticket_paid_effect':'每单商品实收',
-    'refund_effect':'成功退款',
-}
 KEYWORDS = {
     'advertising-chain': ('广告','投流','素材','投产','ROAS','roi','核销'),
     'customer-retention': ('老客','新客','复购','回访','会员'),
@@ -56,7 +51,8 @@ class Investigation:
         return out,self.step(kind,parent,node,out,reason,ref)
 
     def run(self):
-        from .agent import important,money,signed
+        from .agent import important
+        from .attribution_answer import build
         from .shop_memory import recall_refs
         case=self.case; runner=self.runner; period=case['period']
         memory_refs=recall_refs(self.memory_context)
@@ -138,7 +134,7 @@ class Investigation:
                             'due':'下一完整观察窗口前','success_metric':'复核同范围净销售额、订单与退款',
                             'stop_rule':'证据冲突或履约能力不足时停止扩大动作'})
         if not actions:
-            actions.append({'title':'先核对变动切片对应时段的可售、接单和服务情况，再判断是否需要调整备料',
+            actions.append({'title':'先核对变化最明显的渠道和时段，补上对应的现场记录',
                             'skill':'quick-triage','evidence_ids':[],'owner':'店主','due':'下一完整窗口前',
                             'success_metric':'获得一条同范围的现场事实','stop_rule':'缺少证据时继续观察'})
         if self.cache.get('ads') and 'error' not in self.cache['ads']:
@@ -156,52 +152,17 @@ class Investigation:
                                   'evidence_ids':review.get('source_refs',[]),
                                   'success_metric':'复查净销售额、退款和同范围对照',
                                   'stop_rule':'样本不足或履约受限时先暂停扩大范围'})
-        factors=triage['formula']['components']
-        summary=f"{PERIODS[period]}净销售额 {money(sales['actual'])}，较可比基线 {signed(sales['delta'])}。"
-        if investigation['selected']:
-            top=investigation['selected'][0]
-            summary+=f"先看{DIMENSIONS[top['dimension']]}「{top['name']}」（{signed(top['delta_fen'])}）。"
-        summary+='金额拆解：'+'、'.join(f"{FACTOR_LABELS[p['factor']]} {signed(p['effect'])}" for p in factors)+'。'
-        if supported:
-            strongest={}
-            for item in supported:
-                strongest.setdefault(item['lane'],item)
-            for lane,item in strongest.items():
-                source='店内记录' if lane=='internal' else '外部观测'
-                summary+=f"同期{source}显示「{item['fact'].rstrip('。')}」。"
-            if conclusions['assessment']=='multiple_supported':
-                summary+='两个因素可能同时作用，现有数据无法拆出各自造成的金额。'
-        else:
-            summary+='经营原因仍待核验。'
-        excluded=next((row for row in candidates if row['status']=='refuted'
-                       and '不重叠' in row['reason']
-                       and runner.analysis.events.get(row['evidence_ids'][0],{}).get('type')=='competitor'),None)
-        if excluded:
-            summary+='竞品优惠的生效时间不在观察窗内，已排除这条解释。'
-        if self.cache.get('ads') and 'error' not in self.cache['ads']:
-            links=self.cache['ads']['store_links']
-            summary+=f"广告仅关联到 {links['linked_orders']}/{links['eligible_store_orders']} 笔可比范围内的抖音到店订单，仅代表关联样本。"
-        focused=[]
-        if 'launch-review' in business_topics and launches:
-            rows=launches.get('rows',[])
-            focused.append('新品：'+'；'.join(f"{r['name']}净额 {money(r['net_fen'])}，建议{r['recommendation']}" for r in rows)+'。'
-                           if rows else '当前范围没有匹配的上新记录。')
-        if 'promotion-review' in business_topics and promotions:
-            if promotions.get('finished'):
-                focused.append(f"已结束活动 {promotions['finished']} 场，{promotions['goals_met']} 场达标。"
-                               f"有可比基线的 {promotions['comparable_finished']} 场中，"
-                               f"{promotions['observed_improving']} 场同口径净额较同期高出 5% 以上。")
-            elif promotions.get('rows'):
-                focused.append('当前活动仍在运行，可先看核销目标进度和同期净额。')
-            else:
-                focused.append(promotions.get('note','当前范围没有匹配的活动记录。'))
-        if focused:
-            summary=''.join(focused)+summary
+        focus=next(((topic,review['rows'][0]) for topic,review in
+                    [('launch-review',launches),('promotion-review',promotions)]
+                    if topic in business_topics and (review or {}).get('rows')),None)
+        brief=build(sales,triage,candidates,runner.analysis.events,actions,question,
+                    ads=self.cache.get('ads'),merchandising=focus)
         if external_context:
             item=external_context['item']
-            summary=f"「{item['title']}」：{external_context['statement']} "+summary
+            brief['uncertainty']=f"「{item['title']}」：{external_context['statement']}"
+        summary=' '.join((brief['conclusion'],brief['suggestion'],brief['uncertainty'],brief['evidence']))
         has_question=bool(question.get('question'))
-        return {'status':'awaiting_input' if has_question else 'completed','summary':summary,'sales':sales,
+        return {'status':'awaiting_input' if has_question else 'completed','summary':summary,'brief_answer':brief,'sales':sales,
                 'groups':important(sales),'candidates':candidates,'evidence':evidence,'question':question.get('question'),
                 'options':question.get('options',[]),'clarification':question,'actions':actions,'memory_matches':recall,
                 'memory_recall':memory_refs,'knowledge_matches':self.knowledge_hits,'knowledge_mode':self.knowledge_mode,
