@@ -381,7 +381,7 @@ class AnalysisTools:
         if 'hour' in filters:
             start=int(filters['hour'].split(':')[0])*60
             lo,hi=max(lo,start),min(hi,start+60)
-        lo,hi=(max(lo,window['start'])+59)//60,min(hi,window['end'],self.sales['watermark']-2)//60
+        lo,hi=(max(lo,window['start'])+59)//60,min(hi,window['end'],self.sales['watermark'])//60
         if lo>=hi:return {'status':'unavailable','reason':'没有两边均完整的小时'}
         totals=[]
         pair=self.rows(node)
@@ -396,7 +396,10 @@ class AnalysisTools:
         return {'status':'ok','window':[lo*60,hi*60],'channel':channel,
                 'actual_visits':totals[0][0],'actual_orders':totals[0][1],
                 'baseline_visits':totals[1][0],'baseline_orders':totals[1][1],
-                'visit_unit':'模拟小时会话（由订单反推）','independent_acquisition_evidence':False}
+                'visit_unit':'模拟小时会话',
+                'current_visit_source':'独立模拟平台访问' if self.case['scenario']=='delivery_check'
+                                       and channel=='美团外卖' and 12<=lo<hi<=16 else '由模拟订单反推',
+                'baseline_visit_source':'由模拟订单反推','independent_acquisition_evidence':False}
 
     def ad_links(self, node, plan=None, creative=None):
         current,_=self.rows(node)

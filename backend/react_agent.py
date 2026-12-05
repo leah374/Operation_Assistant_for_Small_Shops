@@ -196,6 +196,10 @@ class AttributionLoop:
                                for x in result['rows'][:4]]
         if 'window' in result:
             brief['window']=result['window']
+        for key in ('channel','actual_visits','actual_orders','baseline_visits','baseline_orders',
+                    'current_visit_source','independent_acquisition_evidence'):
+            if key in result:
+                brief[key]=result[key]
         if 'candidates' in result:
             brief['candidates']=[{k:x[k] for k in ('skill','status','evidence_ids','event_window_delta_fen') if k in x}
                                  for x in result['candidates'][:5]]
@@ -263,6 +267,16 @@ class AttributionLoop:
             return self._observe(result)
         if kind=='specialist':
             tool=action['tool'];params=dict(action['params'])
+            scope={}
+            if tool=='get_funnel':
+                channels=self.triage['dimensions'].get('channel',[])
+                channel=inv.runner.analysis.filters.get('channel') or next(
+                    (row['name'] for row in channels if row['name']!='店内收银'),None)
+                if channel:
+                    scope={'filters':{'channel':channel}}
+                inv.cache['funnel_scope']=scope
+            elif params.get('formula')=='online-orders-funnel-v1':
+                scope=inv.cache.get('funnel_scope',{})
             if tool in ('get_funnel','get_ad_performance'):
                 params['period']=inv.case['period']
             if tool=='get_ad_performance':
@@ -271,7 +285,7 @@ class AttributionLoop:
                     matches=[name for name in names if name in inv.case['question']]
                     if len(matches)==1:params[field]=matches[0]
             result,_=inv.tool_step(tool,'vertical' if tool=='decompose_metric' else 'verification',
-                                   self.root_id,{},action['description'],**params)
+                                   self.root_id,scope,action['description'],**params)
             self.done_tools.add(action['key'])
             if tool in ('get_funnel','get_ad_performance'):
                 inv.cache['funnel' if tool=='get_funnel' else 'ads']=result

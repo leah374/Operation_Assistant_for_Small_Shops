@@ -18,7 +18,7 @@ FACTORS = {'paid_orders_effect':'订单变化',
            'refund_effect':'退款变化'}
 
 
-def build(sales, triage, candidates, events, actions, question, *, ads=None, merchandising=None):
+def build(sales, triage, candidates, events, actions, question, *, ads=None, funnel=None, merchandising=None):
     from .agent import money, signed
     from .tools import PERIODS
 
@@ -77,6 +77,9 @@ def build(sales, triage, candidates, events, actions, question, *, ads=None, mer
         evidence+=f"，多 {actual['paid_orders']-baseline['paid_orders']} 笔支付订单"
     elif event_type=='service' and actual['refund_fen']>baseline['refund_fen']:
         evidence+=f"，成功退款多 {money(actual['refund_fen']-baseline['refund_fen'])}"
+    elif (channel or event_type=='channel_pause') and (funnel or {}).get('status')=='ok' and (
+            funnel['channel']==(channel or event['channel']) and funnel['actual_visits']>0 and not funnel['actual_orders']):
+        evidence+=f"，{funnel['channel']}有 {funnel['actual_visits']} 次访问，未产生成交"
     elif channel or event_type=='channel_pause':
         affected=channel or event['channel']
         row=next((row for row in sales['dimensions']['channel'] if row['name']==affected),None)

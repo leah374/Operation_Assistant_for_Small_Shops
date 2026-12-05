@@ -156,7 +156,7 @@ class Investigation:
                     [('launch-review',launches),('promotion-review',promotions)]
                     if topic in business_topics and (review or {}).get('rows')),None)
         brief=build(sales,triage,candidates,runner.analysis.events,actions,question,
-                    ads=self.cache.get('ads'),merchandising=focus)
+                    ads=self.cache.get('ads'),funnel=self.cache.get('funnel'),merchandising=focus)
         if external_context:
             item=external_context['item']
             brief['uncertainty']=f"「{item['title']}」：{external_context['statement']}"
