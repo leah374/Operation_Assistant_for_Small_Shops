@@ -76,12 +76,30 @@ function factSourceModal(m) {
     esc(decisionLabels[result.decision.source] || result.decision.source)+'</dd></dl>'+traces(result.trace));
 }
 
+function pollKeyMetric(event) {
+  const metric=event.metric||{};
+  if(event.kind==='ingredient_velocity'&&Number.isFinite(metric.estimated_used))
+    return [event.entity+'用量估算',metric.estimated_used.toLocaleString('zh-CN')+' '+(event.unit||''),
+      Number.isFinite(metric.change_rate)?'较同期 '+pct(metric.change_rate):''];
+  if(/^(product|category)_/.test(event.kind)&&Number.isFinite(metric.delta_fen))
+    return [event.entity+'净销售额变化',delta(metric.delta_fen),
+      Number.isFinite(metric.change_rate)?'较同期 '+(metric.change_rate>0?'+':'')+pct(metric.change_rate):''];
+  if(event.kind?.startsWith('ad_plan_')&&Number.isFinite(metric.roas))
+    return [event.entity+' · 平台投产比',metric.roas.toFixed(2),
+      Number.isFinite(metric.cutoff_minute)?'截至 '+clock(metric.cutoff_minute):''];
+  return null;
+}
+
 function pollHtml(m) {
   const p = m.result;
   if (!p) return '<p>'+esc(m.text)+'</p>';
   const rendered = p.main_agent_trace?.rendered || m.payload;
-  const selected = new Set(m.payload.selected_event_ids || []);
-  const events = (p.scanner?.candidates || []).filter(event => selected.has(event.id));
+  const candidates=new Map((p.scanner?.candidates||[]).map(event=>[event.id,event]));
+  const events=(m.payload.selected_event_ids||[]).map(id=>candidates.get(id)).filter(Boolean);
+  const actions=[...new Set(rendered.actions||[])];
+  const keyMetrics=events.map(pollKeyMetric).filter(Boolean).slice(0,2);
+  if(!keyMetrics.length&&p.sales?.quality==='ok'&&Number.isFinite(p.sales.delta))
+    keyMetrics.push(['净销售额变化',delta(p.sales.delta),'较历史同期']);
   const windowText = p.sales?.scope ? clock(p.sales.scope.start)+'–'+clock(p.sales.scope.end) : '';
   const hasSales = ['high','low'].includes(p.dashboard_summary?.status || p.status) ||
     events.some(event => /^(product|category)_/.test(event.kind));
@@ -90,10 +108,14 @@ function pollHtml(m) {
     esc(event.operation_offer.label)+'">'+esc(event.entity)+' · 核对清单</button>').join('');
   return '<span class="alert-tag">主动提醒</span><h3>'+esc(rendered.title || m.text)+'</h3>'+
     (windowText ? '<p class="source-note">本轮销售窗口 '+esc(windowText)+'</p>' : '')+
-    '<p>'+esc(rendered.body || '这次检查已记录。')+'</p>'+
-    (rendered.actions?.length ? '<details><summary>查看建议</summary><ul>'+
-      [...new Set(rendered.actions)].map(action => '<li>'+esc(action)+'</li>').join('')+'</ul></details>' : '')+
+    (actions.length?'<div class="poll-priority"><b>建议先做</b><ul>'+
+      actions.slice(0,2).map(action=>'<li>'+esc(action)+'</li>').join('')+'</ul></div>':'')+
+    (keyMetrics.length?'<dl class="poll-key-metrics">'+keyMetrics.map(([label,value,note])=>
+      '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>').join('')+'</dl>':'')+
     (rendered.question ? '<p class="notice">'+esc(rendered.question)+'</p>' : '')+
+    '<details><summary>查看数据与分析</summary><p>'+esc(rendered.body || '这次检查已记录。')+'</p>'+
+    (actions.length>2?'<p><b>其他建议</b></p><ul>'+actions.slice(2).map(action=>'<li>'+esc(action)+'</li>').join('')+'</ul>':'')+
+    '</details>'+
     '<div class="chips">'+(hasSales && p.sales?.quality === 'ok'
       ? '<button data-poll-diagnosis="'+esc(m.id)+'">查销售额原因</button>' : '')+
     (rendered.question ? '<button data-poll-fact="'+esc(m.id)+'">补充现场情况</button>' : '')+

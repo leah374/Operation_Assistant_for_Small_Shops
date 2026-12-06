@@ -2,7 +2,8 @@
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cash=n=>'¥'+((n||0)/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}),delta=n=>(n>=0?'+':'−')+cash(Math.abs(n)),pct=n=>n==null?'—':(n*100).toFixed(1)+'%',clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 const labels={supported:'有证据支持',hypothesis:'待核实',refuted:'已反证',completed:'已形成建议',awaiting_input:'需要你补充',awaiting_scope:'先确认范围',data_blocked:'数据不足',pending:'待执行',done:'已完成',stopped:'已停止',review:'需要复核',tentative:'暂定经验',verified:'已验证',active:'有效',archived:'已停用',retracted:'已撤回'};
-let state,dash,conversation,conversationId,period='today',dimension='category1',parent='全部',adDimension='plan',pendingContext=null,busy=false,memories=[],toastTimer,messageLimit=30;
+let state,dash,conversation,conversationId,period='today',dimension='product',parent='全部',adDimension='plan',pendingContext=null,busy=false,memories=[],toastTimer,messageLimit=30;
+let showSalesComparison=true;
 async function api(path,data){const res=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({request_id:crypto.randomUUID(),...data})}:{});const v=await res.json();if(!res.ok)throw Error(v.error||'请求未完成');return v}
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4000)}
 function options(items,current){return Object.entries(items).map(([k,v])=>`<option value="${esc(k)}" ${current===k?'selected':''}>${esc(v)}</option>`).join('')}
@@ -19,7 +20,6 @@ function setContext(c,text){pendingContext=c;$('#context-chip').innerHTML=c?`<di
 async function refreshState(){state=await api('/api/state');$('#scenario').innerHTML=options(state.scenarios,state.scenario);$('#clock').value=clock(state.minute);$('#store-name').textContent=state.store_name;syncWorkspace()}
 function table(rows,quality='ok',click=false){return `<div class="table-wrap"><table><thead><tr><th>切片</th><th>本期金额</th><th>可比金额</th><th>变化额</th><th>贡献度</th>${click?'<th><span class="sr-only">查看方式</span></th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>${click?`<button data-slice="${esc(r.name)}">${esc(r.name)}</button>`:esc(r.name)}</td><td>${cash(r.actual)}</td><td>${cash(r.baseline)}</td><td>${quality==='ok'?delta(r.delta):'待同步'}</td><td>${quality==='ok'?pct(r.score):'—'}${r.score<0?'<small>抵消项</small>':''}</td>${click?`<td><button class="quiet" data-table-context="${esc(r.name)}">问助手</button></td>`:''}</tr>`).join('')}</tbody></table></div>`}
 function groupsHtml(groups,click=true){return `<div class="summary-grid">${groups.map(g=>`<div class="mini"><h3>${esc(g.label)}</h3>${g.rows.map(r=>`<${click?'button':'div'} class="mini-line" ${click?`data-context-dim="${g.key}" data-name="${esc(r.name)}"`:''} style="width:100%;text-align:left"><span>${esc(r.name)}<small>${delta(r.delta)}</small></span><b>${pct(r.score)}</b></${click?'button':'div'}>`).join('')}</div>`).join('')}</div>`}
-function chart(rows){const max=Math.max(1,...rows.flatMap(r=>[r.actual,r.baseline]));return `<div class="chart">${[...rows].sort((a,b)=>parseInt(a.name)-parseInt(b.name)).map(r=>`<div class="chart-col"><div class="chart-bars" title="${esc(r.name)} 本期${cash(r.actual)} / 可比${cash(r.baseline)}"><i style="height:${r.actual/max*100}%"></i><i class="base" style="height:${r.baseline/max*100}%"></i></div>${esc(r.name)}</div>`).join('')}</div>`}
 function eventsHtml(rows){return rows?.length?rows.map(e=>`<div class="fact"><b>${esc(e.payload?.fact||e.note)}</b><small>${esc(e.source)} · ${esc(e.day)} ${clock(e.start_minute)}—${clock(e.end_minute)} · ${esc(e.category)} / ${esc(e.channel)} · ${e.aligned?'窗口重叠':'窗口错开'}</small>${e.source==='店主确认'&&e.status==='active'?`<button class="quiet" data-resolve="${e.id}">记录恢复</button>`:''}</div>`).join(''):'<p class="muted">没有登记不代表现场正常。可以直接向助手补充。</p>'}
 function traces(rows){return `<details><summary>工具记录 · ${rows.length} 次</summary>${rows.map(t=>`<details><summary>${esc(t.tool)} · ${t.status==='ok'?'成功':'失败'}</summary><pre>${esc(JSON.stringify({arguments:t.arguments,result:t.result},null,2))}</pre></details>`).join('')}</details>`}
 function steps(nodes){return `<div class="steps">${nodes.map((n,i)=>`<div class="step ${n.status!=='completed'?'wait':''}"><b>${i+1}. ${esc(n.name)}</b>${({completed:'完成',awaiting_input:'等待补充',degraded:'待补数据'})[n.status]||esc(n.status)}</div>`).join('')}</div>`}
@@ -34,9 +34,11 @@ async function refreshBoard(){
         if(sequence!==boardFetchSequence||period!==requestedPeriod||state.scenario!==scenario||
             state.minute!==minute||next.sales.scenario!==scenario||next.snapshot.as_of!==minute)return false;
         dash=next;
-        const keepRefreshFocus=document.activeElement?.id==='board-refresh-interval';
+        const focusedId=document.activeElement?.id;
         $('#dashboard').innerHTML=boardHtml(next);
-        if(keepRefreshFocus)$('#board-refresh-interval')?.focus({preventScroll:true});
+        if(['board-refresh-interval','board-compare','dimension'].includes(focusedId)){
+            document.getElementById(focusedId)?.focus({preventScroll:true});
+        }
         renderDimension();
         renderAds();
         return true;
@@ -51,8 +53,45 @@ function refreshBoardWhenDue(){
     if(Date.now()-lastBoardRefresh>=boardRefreshSeconds*1000)refreshBoard().catch(()=>{});
 }
 
-function renderDimension(){let rows=dash.sales.dimensions[dimension];if(dimension==='category2'&&parent!=='全部'){const names=new Set(state.products.filter(p=>p.category1===parent).map(p=>p.category2));rows=rows.filter(r=>names.has(r.name))}$('#dimension-table').innerHTML=table(rows,dash.sales.quality,true)}
-function renderAds(){const rows=dash.ads.groups[adDimension];$('#ad-table').innerHTML=`<div class="table-wrap"><table><thead><tr><th>归因单元</th><th>售券额 / 变化</th><th>贡献度</th><th>花费</th><th>曝光 / 点击</th><th>转化 / CTR</th><th>ROAS</th></tr></thead><tbody>${rows.map(r=>`<tr><td><button data-ad-unit="${esc(r.name)}">${esc(r.name)}</button></td><td>${cash(r.actual)}<small>${delta(r.delta)}</small></td><td>${pct(r.score)}</td><td>${cash(r.spend)}</td><td>${r.impressions} / ${r.clicks}</td><td>${r.conversions}<small>${pct(r.ctr)}</small></td><td>${r.roas?.toFixed(2)||'—'}</td></tr>`).join('')}</tbody></table></div>`}
+function renderDimension(){
+    let rows=dash.sales.dimensions[dimension].filter(row=>row.orders>0);
+    if(dimension==='category2' && parent!=='全部'){
+        const names=new Set(state.products.filter(p=>p.category1===parent).map(p=>p.category2));
+        rows=rows.filter(row=>names.has(row.name));
+    }
+    const byVolume=['product','category1','category2'].includes(dimension);
+    const order=byVolume?'units':'orders';
+    rows.sort((a,b)=>dimension==='hour'?parseInt(a.name)-parseInt(b.name):b[order]-a[order]||b.actual-a.actual);
+    const quantity=row=>{
+        const other=row.units-row.drink_units;
+        return [row.drink_units?`${row.drink_units} 杯`:'',other?`${other} 件`:''].filter(Boolean).join(' / ');
+    };
+    const content=rows.map(row=>`<tr><th scope="row">${dimension==='category1'?
+        `<button data-slice="${esc(row.name)}">${esc(row.name)} ›</button>`:esc(row.name)}</th>
+        <td>${cash(row.actual)}</td><td>${quantity(row)}</td><td>${row.orders} 单</td>
+        <td><button class="conclusion-link" data-table-context="${esc(row.name)}" aria-label="问助手：${esc(row.name)}">问助手</button></td></tr>`).join('');
+    $('#dimension-table').innerHTML=rows.length?`<div class="table-wrap"><table class="trade-table"><thead>
+      <tr><th>${esc(state.dimensions[dimension])}</th><th>净销售额</th><th>售出</th><th>成交</th>
+      <th><span class="sr-only">查看方式</span></th></tr></thead><tbody>${content}</tbody></table></div>`:
+      `<p class="muted">${dash.sales.quality==='delayed'?'该范围暂无可用成交记录，交易仍在同步。':'该范围暂无成交记录。'}</p>`;
+}
+
+function renderAds(){
+    const rows=[...dash.ads.groups[adDimension]].filter(row=>row.spend || row.actual)
+        .sort((a,b)=>b.spend-a.spend);
+    if(!rows.length){
+        $('#ad-table').innerHTML='<p class="muted">暂无当期完整小时的投放记录。</p>';
+        return;
+    }
+    $('#ad-table').innerHTML=`<div class="table-wrap"><table><thead><tr>
+      <th>${adDimension==='plan'?'计划':'素材'}</th><th>花费</th><th>平台转化</th><th>每次转化花费</th>
+      <th>广告归因售券额</th><th>平台投产比</th></tr></thead><tbody>${rows.map(row=>`<tr>
+        <td><button data-ad-unit="${esc(row.name)}">${esc(row.name)}</button></td>
+        <td>${cash(row.spend)}</td><td>${row.conversions}<small>${row.clicks} 次点击</small></td>
+        <td>${row.conversions?cash(row.spend/row.conversions):'—'}</td>
+        <td>${cash(row.actual)}</td><td>${row.roas==null?'—':row.roas.toFixed(2)}</td></tr>`).join('')}
+      </tbody></table></div>`;
+}
 
 const scopedConversations={};
 let currentChatScope;
@@ -283,7 +322,7 @@ const actions={
 'wind-sources':showWindSources,'wind-favorites':showWindFavorites,'wind-source-chat':focusWindSourceChat,
 'wind-refresh':refreshWind,
 'wind-sections':showWindSections,'wind-add-section':addWindSection,'wind-clear-search':clearWindSearch,
-'wind-search-assistant':askWindSearch,'daily-settings':()=>window.openDailySchedule(),close:()=>$('#modal').close(),'toggle-chat':()=>document.body.classList.toggle('chat-open'),'clear-context':()=>setContext(null),
+'daily-settings':()=>window.openDailySchedule(),close:()=>$('#modal').close(),'toggle-chat':()=>document.body.classList.toggle('chat-open'),'clear-context':()=>setContext(null),
 'refresh-board':async()=>{
     await refreshState();
     if(await refreshBoard()){
@@ -302,6 +341,8 @@ async advance(){
 },
 'ask-board-change':()=>sendChat({command:'diagnose',text:'帮我查查这段时间销售额变化的原因',
     context:{period:'hour',filters:{},as_of:dash.live_summary.scope.as_of}}),
+'diagnose-sales-window':()=>sendChat({command:'diagnose',text:'帮我查查这段时间销售额变化的原因',
+    context:{period,filters:{},as_of:dash.sales.scope.as_of}}),
 'ask-service':(fromConclusion=false)=>{
     const asOf=fromConclusion?dash.live_summary?.scope.as_of:state.minute;
     return sendChat({command:'diagnose',text:'核对出杯、顾客反馈和退款，看看履约对销售额变化有什么影响',
@@ -321,7 +362,14 @@ history:historyModal,tasks:tasksModal,
 async 'new-chat'(){if(busy)return;conversation=await api('/api/chat/new',{scope:chatScope()});conversationId=conversation.thread.id;pendingContext=null;$('#context-chip').innerHTML='';$('#chat-input').value='';sizeComposer();renderChat(true);showAssistant()},
 older(){messageLimit+=30;renderChat(false)},
 'all-categories':async()=>{parent='全部';dimension='category1';await refreshBoard()},
-baseline:()=>modal('销售额口径与可比基线',`<p>主指标：已确认成交的商品实收减成功退款。抖音到店按核销交易计入，未核销售券、充值、配送费不计入；不等同于利润。</p><p>小时/日：从此前4个同星期日选全店金额居中的代表日，全部维度共用。周/月：前一个等长周期，最后一天截到相同时点。</p><p>贡献＝切片金额差 ÷ 整体金额差。负数为抵消项，同维度合计100%；跨维度与一二级品类不可累加。整体差额绝对值不足¥1时不显示比例。</p><pre>${esc(JSON.stringify(dash.sales.baseline_samples,null,2))}</pre>`),
+baseline:()=>modal('看板统计口径',period==='hour'?`<dl class="kv-list">
+  <dt>近一小时客流</dt><dd>模拟门口进店计数，每 5 分钟一组。重复进店可重复计数，记录在切片结束后约 2 分钟可见。</dd>
+  <dt>历史同期</dt><dd>同星期几、同时段的进店计数中位数，至少需要四个有效样本。</dd></dl>`:`<dl class="kv-list">
+  <dt>今日分时</dt><dd>各小时净销售额，最后一组截至当前销售数据时点。</dd>
+  <dt>净销售额</dt><dd>已成交商品实收减成功退款。抖音团购按到店核销计入。</dd>
+  <dt>每单净额</dt><dd>净销售额除以已成交订单数。</dd>
+  <dt>历史同期</dt><dd>在此前四个同一星期几的同时间段中，选择销售额居中的代表日。${dash.sales.baseline_dates.length?
+    '当前参照日为 '+esc(dash.sales.baseline_dates.join('、'))+'。':'当前缺少可比记录。'}</dd></dl>`),
 async about(){const r=await api('/api/registry');modal('一张看板，一个经营助手',`<p>实时看板展示门店经营，经营风向汇总已发布的外部信息。晚报是助手的一条工作流；深度归因在对话中持续取证；经验在后台保存，随时追溯。</p><p>当前使用64个业务日及多种情境的模拟数据。支持确定性归因流程，主 Agent 和归因子 Agent 可调用百炼推理模型；不可用时使用规则兜底。</p><h3>技能</h3>${r.skills.map(s=>`<details><summary>${s.title}</summary><p>${s.checks.map(esc).join('；')}</p><p>反证：${esc(s.counter)}</p></details>`).join('')}<details><summary>工具与模型接口</summary><pre>${esc(JSON.stringify({tools:r.tools,model_slots:r.model_slots},null,2))}</pre></details>`)}
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled||b.type==='submit'&&b.closest('form'))return;b.disabled=true;try{
@@ -339,9 +387,21 @@ if(b.dataset.windMessage)showWindSource(getMessage(b.dataset.windMessage)?.paylo
 if(b.dataset.windDiagnosis)await analyzeWind(getMessage(b.dataset.windDiagnosis));
 if(b.dataset.action)await actions[b.dataset.action]?.(b.classList.contains('conclusion-link'));
 if(b.dataset.period){period=b.dataset.period;await refreshBoard()}
+if(b.dataset.tradeWindow){
+    if(period!==b.dataset.tradeWindow){
+        period=b.dataset.tradeWindow;
+        if(!await refreshBoard())return;
+    }
+    document.getElementById(b.dataset.tradeSection)?.scrollIntoView({block:'start'});
+}
 if(b.dataset.dim){dimension=b.dataset.dim;parent='全部';await refreshBoard()}
 if(b.dataset.ad){adDimension=b.dataset.ad;await refreshBoard()}
 if(b.dataset.adUnit)selectAdUnit(adDimension,b.dataset.adUnit);
+if(b.dataset.launchTrend){
+    launchTrendMode=b.dataset.launchTrend;
+    $('#launch-performance').outerHTML=launchBoard(dash.merchandising.launches);
+    $('[data-launch-trend][aria-pressed="true"]')?.focus({preventScroll:true});
+}
 if(b.dataset.launchReview)await sendChat({command:'diagnose',period:'month',
     text:'复盘新品「'+b.dataset.launchReview+'」的综合表现，是否值得保留，下一款怎么开发？',
     context:{filters:{product:b.dataset.launchReview},as_of:state.minute}});
@@ -407,19 +467,6 @@ document.addEventListener('change',async e=>{
     const field=e.target;
     try{
         if(field.id==='wind-days'){windDays=Number(field.value);await refreshWind();$('#wind-days')?.focus()}
-        if(field.id==='wind-mode'){
-            if(busy){field.value=windMode;return}
-            windMode=field.value;
-            windSearchDraft='';
-            clearWindSearch();
-            windDays=windMode==='public'?30:7;
-            const url=new URL(location.href);
-            if(windMode==='simulated')url.searchParams.set('source','replay');
-            else url.searchParams.delete('source');
-            history.replaceState(null,'',url);
-            await Promise.all([refreshWind(),initChat()]);
-            $('#wind-mode')?.focus();
-        }
         if(field.id==='board-refresh-interval'){
             setBoardRefresh(Number(field.value));
             lastBoardRefresh=Date.now();
@@ -442,7 +489,17 @@ document.addEventListener('change',async e=>{
             if(field.id==='scenario')await initChat();
             else await refreshChat();
         }
-        if(field.id==='dimension'){dimension=field.value;parent='全部';renderDimension()}
+        if(field.id==='dimension'){
+            const wasNested=parent!=='全部';
+            dimension=field.value;
+            parent='全部';
+            if(wasNested)await refreshBoard();
+            else renderDimension();
+        }
+        if(field.id==='board-compare'){
+            showSalesComparison=field.checked;
+            $('#board-sales-chart').innerHTML=trendChart(dash.trends,period,showSalesComparison);
+        }
     }catch(error){
         toast(error.message);
         await refreshState();
@@ -457,7 +514,7 @@ document.addEventListener('change',e=>{
     if(e.target.id==='knowledge-category')searchKnowledgeForm(e.target.form).catch(error=>toast(error.message));
     if(e.target.form?.id==='memory-form')syncMemoryForm();
 });
-document.addEventListener('submit',async e=>{const f=e.target;if(!['chat-form','fact-form','memory-form','action-form','proactive-settings-form','wind-source-form','wind-search-form','wind-config-form','shortcut-form','knowledge-search-form'].includes(f.id))return;e.preventDefault();const b=f.querySelector('button[type="submit"]');if(b)b.disabled=true;try{
+document.addEventListener('submit',async e=>{const f=e.target;if(!['chat-form','fact-form','memory-form','action-form','proactive-settings-form','wind-source-form','wind-search-form','wind-config-form','shortcut-form','knowledge-search-form'].includes(f.id))return;e.preventDefault();const b=e.submitter||f.querySelector('button[type="submit"]');if(b)b.disabled=true;try{
 if(f.id==='proactive-settings-form'){
     await api('/api/proactive/settings',{enabled:f.elements.enabled.value==='on',
         interval_minutes:f.elements.interval.valueAsNumber});
@@ -467,7 +524,10 @@ if(f.id==='proactive-settings-form'){
 if(f.id==='chat-form')await sendChat({command:'ask',text:$('#chat-input').value,
     context:{...(pendingContext||{}),...(workspacePage==='wind'?{wind_workspace:true}:{})}});
 if(f.id==='shortcut-form')await saveShortcut(f);
-if(f.id==='wind-search-form')await searchWind(f.elements.query.value);
+if(f.id==='wind-search-form'){
+    if(b?.value==='search')await searchWind(f.elements.query.value);
+    else await askWindSearch();
+}
 if(f.id==='wind-config-form')await saveWindSections();
 if(f.id==='wind-source-form'){
     await changeWindSource({action:'add',...Object.fromEntries(new FormData(f))});

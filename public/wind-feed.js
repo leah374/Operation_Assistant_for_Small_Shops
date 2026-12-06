@@ -1,13 +1,13 @@
 'use strict';
 
 let workspacePage = new URLSearchParams(location.search).get('view')==='wind'?'wind':'board';
-let windMode=new URLSearchParams(location.search).get('source')==='replay'?'simulated':'public';
+const windMode=new URLSearchParams(location.search).get('source')==='replay'?'simulated':'public';
 let windSearchDraft='', windSearchResult, windSearching=false, windSearchRequest=0;
 let windData, windDays=windMode==='public'?30:7, windFetch=0;
 const workspaceScroll = {board:0, wind:0};
 const windPhases = {upcoming:'即将发生', active:'当前相关', past:'已发布', reference:'参考档案'};
 const windLegacySections = [
-  ['nearby','周边要闻',['local']],
+  ['nearby','周边动态',['local']],
   ['brands','品牌与竞品',['competitor']],
   ['customers','消费与客群',['consumption','audience']],
   ['trending','热点与内容',['hotspot']],
@@ -266,10 +266,8 @@ function renderWind() {
       ?'<p class="sub wind-prototype">以清华大学观畴园蜜雪冰城为原型</p>'
       :''}</div>
     <div class="wind-controls">
-      <label class="sr-only" for="wind-mode">资料范围</label>
-      <select id="wind-mode">${options({public:'公开资料',simulated:'演示回放'},windMode)}</select>
       <label class="sr-only" for="wind-days">信息时间范围</label>
-      <select id="wind-days">${options({'7':'最近 7 天','30':'最近 30 天'},String(windDays))}</select>
+      <select id="wind-days">${options(Object.fromEntries([3,7,14,30,60,90].map(days=>[days,'最近 '+days+' 天'])),String(windDays))}</select>
       <button class="outline" data-action="wind-sections">板块配置</button>
       <button class="outline" data-action="wind-sources">关注来源</button>
       <button class="outline" data-action="wind-favorites">收藏夹${data.favorites.length?' · '+data.favorites.length:''}</button>
@@ -279,8 +277,8 @@ function renderWind() {
     <label class="sr-only" for="wind-search-query">搜索关键词</label>
     <input type="search" id="wind-search-query" name="query" value="${esc(windSearchDraft)}"
       placeholder="搜索品牌、新品、周边活动或供应商" minlength="2" maxlength="100" required>
-    <button class="primary" type="submit">搜索</button>
-    <button class="outline" type="button" data-action="wind-search-assistant">让助手查</button>
+    <button class="primary" type="submit" value="assistant">让助手查</button>
+    <button class="outline" type="submit" value="search">搜索</button>
   </form>
   <div class="wind-search-results" id="wind-search-results" aria-live="polite" hidden></div>
   <div class="wind-stream">
@@ -387,6 +385,9 @@ function windTaskHtml(message) {
       ${messageActions(message,'<button data-action="wind-sources">管理关注来源</button>')}`;
   }
   return `<span class="message-type">${esc(data.title)}</span><p>${esc(message.text)}</p>
+    ${data.planning?.summary?`<p class="source-note">${esc(data.planning.summary)}</p>`:''}
+    ${data.planning?.quotes?.length?`<ul class="wind-advice-list">${data.planning.quotes.map(row=>
+      `<li>方案 ${esc(row.option)} · ¥${esc(row.unit_cost_yuan)} / ${esc(row.unit)}</li>`).join('')}</ul>`:''}
     <ol class="wind-advice-list">${data.actions.map(action=>'<li>'+esc(action)+'</li>').join('')}</ol>
     ${data.evidence.length?`<details class="wind-skill-evidence"><summary>参考来源</summary>
       <ul>${data.evidence.map(item=>`<li>${sourceLink(item.source_url,item.title)}<small>${esc(item.limits)}</small></li>`).join('')}</ul>

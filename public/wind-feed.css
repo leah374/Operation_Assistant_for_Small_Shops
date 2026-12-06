@@ -131,8 +131,8 @@
 .wind-shortcut-head button:hover, .wind-shortcut-footer button:hover { background: #e4eefc; }
 .wind-shortcut-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .wind-shortcut-chevron { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg); margin-top: -3px; }
-.is-open .wind-shortcut-chevron { transform: rotate(225deg); margin-top: 3px; }
+  transform: rotate(225deg); margin-top: 3px; }
+.is-open .wind-shortcut-chevron { transform: rotate(45deg); margin-top: -3px; }
 .wind-shortcut-content { padding: 8px 8px 4px; }
 .wind-shortcut-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; padding: 2px;
   max-height: min(178px,26dvh); overflow-y: auto; overscroll-behavior: contain; }

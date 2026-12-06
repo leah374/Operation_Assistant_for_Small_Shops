@@ -5,10 +5,10 @@
 
 代码：daily_data.py 建表与可复现数据；daily_tools.py 只读工具和来源快照；daily_workflow.py 固定节点、四段简报、版本与澄清；bailian.py 百炼HTTP单次调用；daily-ui.js 对话呈现；daily-data.html/js 固定原数据看板。
 节点：绑定→销售与水位→金额贡献→今日内部事实→明日计划→明日外部快照→基线预测→模型筛选和输出验证→保存报告和证据。
-每节点有耗时，trace保存工具参数结果；workflow_trace_id用于以后接Langfuse，本次未接Langfuse。
+每节点记录耗时、实际输入输出和关联工具结果。已接入 Langfuse：单次简报生成一条分层 Trace，展示工作流、工具及可选模型编辑节点；本地 workflow_trace_id 仍用于关联报告与证据。网络未通时先写 SQLite 投递队列，后续重试。在线链接需要对应 Langfuse 项目权限。
 
 新增模拟表：store_profiles、daily_schedule、source_watermarks、external_snapshots、planned_operations、campaign_schedule、supply_commitments、preorder_commitments、daily_clarifications、daily_evidence、daily_report_versions、daily_jobs。
-保留原来的63天历史交易、当天9种经营情境。外部快照覆盖历史和未来7日，未来计划覆盖当天和未来7日。种子幂等，不重置原库。原料实物余量未知、补货可能未确认、竞品公告次日才发布等缺口真实保留。
+保留原来的63天历史交易、当天10种经营情境。外部快照覆盖历史和未来7日，未来计划覆盖当天和未来7日。种子幂等，不重置原库。原料实物余量未知、补货可能未确认、竞品公告次日才发布等缺口真实保留。
 所有外部记录均为模拟：不会声称已访问天气/学校/竞品真实接口，source_url可空。将来适配真实来源时沿用同一字段：目标日、地域、起止、published_at、fetched_at、来源、验证状态、payload。
 仅使用as_of前已发布且已获取的最新快照。未来发布的记录被排除。营业日和真实执行日期分别保存。
 
@@ -18,7 +18,7 @@
 尚未打烊、缺水位或可比样本少于3天时降级，不发布数值预测。历史简报目标日已开始时标记historical_reference。
 
 模型：默认deepseek-v4.1-flash-1017。环境变量或忽略的.env提供DASHSCOPE_API_KEY、DASHSCOPE_BASE_URL；AccessKey ID不可单独鉴权。默认北京OpenAI兼容端点。标准库urllib，无新依赖。
-每份简报最多一个HTTP请求，timeout120s，不自动重试、不切换模型。模型选择已核验事实ID、优先级和建议；校验后按模板写成四段，所有金额来自工具，不接受模型自行计算。失败时保存明确错误状态并用规则兜底，不能标记模型成功。其他归因/proactive模型槽仍未接入。
+每份简报最多一个HTTP请求，timeout120s，不自动重试、不切换模型。模型选择已核验事实ID、优先级和建议；校验后按模板写成四段，所有金额来自工具，不接受模型自行计算。失败时保存明确错误状态并用规则兜底，不能标记模型成功。主 Agent 的意图路由、事实查询解析、归因子 Agent 的动作选择和主动提醒编辑使用独立的 TEA_AGENT_MODEL 配置；模型不可用时记录降级状态并回退规则。
 密钥不写数据库、不返回API、不打日志。模型接收精简事实目录和报告范围，不接收交易明细。运行过程中数据库串行写锁会等待模型返回，适用于当前单店本地Demo。
 
 API：GET/POST /api/daily/schedule；GET /api/daily/model；GET /api/daily/report?id=；GET /api/daily/evidence?report_id=&evidence_id=。
@@ -33,5 +33,5 @@ POST /api/chat command=daily_reply，传report_id、expected_version、answer、
 https://help.aliyun.com/zh/model-studio/get-api-key
 https://help.aliyun.com/en/model-studio/deepseek-api
 
-本次实际交付结果：31张表（原19张+新增12张），358条外部快照、144条经营计划、16条活动、72条补货、72条履约预约、360条来源水位。状态类表在相应操作后增长，不预造用户回答。
+初版日报交付时的固定数据记录（2026-12-03）：31张表（原19张+新增12张），358条外部快照、144条经营计划、16条活动、72条补货、72条履约预约、360条来源水位。后续模块新增了表和模拟数据，此处数字仅用于复现初版单次测试，不代表当前整库总量。状态类表在相应操作后增长，不预造用户回答。
 2026-12-03唯一一次端到端测试已通过9项检查；模型仅请求1次，实际usage为输入1509、输出120、合计1629 tokens。报告ID daily_253286084309，来源和经营数据均为模拟，模型调用为真实百炼接口。
