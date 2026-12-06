@@ -8,6 +8,7 @@ from statistics import mean, median
 from .db import SCENARIOS, TODAY
 
 BUCKET = 15
+TREND_BUCKET = 5
 MIN_PEERS = 4
 REPORT_DELAY = 2
 STORE = 'tea_001'
@@ -19,9 +20,12 @@ def migrate(c):
         start_minute INTEGER NOT NULL, entry_count INTEGER NOT NULL CHECK(entry_count>=0),
         available_minute INTEGER NOT NULL, quality TEXT NOT NULL, source TEXT NOT NULL,
         PRIMARY KEY (store_id, scenario, day, start_minute))""")
-    if c.execute("SELECT 1 FROM settings WHERE key='footfall_fixture_v1'").fetchone():
-        return
+    if not c.execute("SELECT 1 FROM settings WHERE key='footfall_fixture_v1'").fetchone():
+        _seed_counts(c)
+    _migrate_trend_counts(c)
 
+
+def _seed_counts(c):
     # Separate counter fixture. No POS orders, coupon redemptions or ad clicks feed this table.
     today = date.fromisoformat(TODAY)
     hourly_entries = (10, 14, 19, 30, 40, 42, 30, 27, 34, 46, 49, 43, 29, 16)
@@ -46,6 +50,61 @@ def migrate(c):
                     rows.append((STORE,scenario,day.isoformat(),start,count,ready,quality,'simulated_door_counter'))
     c.executemany('INSERT OR IGNORE INTO footfall_counts VALUES(?,?,?,?,?,?,?,?)',rows)
     c.execute("INSERT INTO settings VALUES('footfall_fixture_v1','true')")
+
+
+def _migrate_trend_counts(c):
+    c.execute("""CREATE TABLE IF NOT EXISTS footfall_counts_5m(
+        store_id TEXT NOT NULL, scenario TEXT NOT NULL, day TEXT NOT NULL,
+        start_minute INTEGER NOT NULL, entry_count INTEGER NOT NULL CHECK(entry_count>=0),
+        available_minute INTEGER NOT NULL, quality TEXT NOT NULL,
+        PRIMARY KEY (store_id, scenario, day, start_minute))""")
+    if c.execute("SELECT 1 FROM settings WHERE key='footfall_fixture_5m_v1'").fetchone():
+        return
+
+    def trend_rows():
+        for row in c.execute('SELECT * FROM footfall_counts'):
+            # Simulate five-minute pulses while preserving the original fifteen-minute total.
+            rng = Random(f"entry_counter_5m:{row['day']}:{row['scenario']}:{row['start_minute']}")
+            counts = [0] * (BUCKET // TREND_BUCKET)
+            for _ in range(row['entry_count']):
+                counts[rng.randrange(len(counts))] += 1
+            for index, count in enumerate(counts):
+                start = row['start_minute'] + index*TREND_BUCKET
+                ready = start + TREND_BUCKET + REPORT_DELAY
+                quality = row['quality']
+                if row['scenario'] == 'stale' and quality in ('ok','delayed'):
+                    quality = 'delayed' if ready>825 else 'ok'
+                yield row['store_id'], row['scenario'], row['day'], start, count, ready, quality
+    c.executemany('INSERT OR IGNORE INTO footfall_counts_5m VALUES(?,?,?,?,?,?,?)', trend_rows())
+    c.execute("INSERT INTO settings VALUES('footfall_fixture_5m_v1','true')")
+
+
+def recent_counts(c, scenario, minute):
+    """Five-minute store-entry observations and same-weekday reference medians."""
+    shop = c.execute('SELECT opens,closes FROM store_profiles WHERE store_id=?',(STORE,)).fetchone()
+    end = min(shop['closes'], minute//TREND_BUCKET*TREND_BUCKET)
+    start = max(shop['opens'], end-60)
+    days = [(date.fromisoformat(TODAY)-timedelta(weeks=i)).isoformat() for i in range(1,9)]
+    historical, actual = {}, {}
+    if start < end:
+        placeholders = ','.join('?' for _ in days)
+        rows = c.execute(f"""SELECT day,start_minute,entry_count FROM footfall_counts_5m
+            WHERE store_id=? AND quality='ok' AND start_minute>=? AND start_minute<?
+              AND ((scenario='base' AND day IN ({placeholders}))
+                   OR (scenario=? AND day=? AND available_minute<=?))""",
+            (STORE,start,end,*days,scenario,TODAY,minute))
+        for day, tick, count in rows:
+            if day==TODAY:
+                actual[tick] = count
+            else:
+                historical.setdefault(tick,[]).append(count)
+    segments = []
+    for tick in range(start,end,TREND_BUCKET):
+        samples = historical.get(tick,[])
+        segments.append({'start':tick, 'end':tick+TREND_BUCKET, 'actual':actual.get(tick),
+                         'baseline':median(samples) if len(samples)>=MIN_PEERS else None})
+    return {'window':[start,end] if segments else None, 'segments':segments,
+            'source':'模拟门口进店计数', 'bucket_minutes':TREND_BUCKET}
 
 
 def _slots(start, end):

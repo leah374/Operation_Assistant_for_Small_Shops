@@ -17,7 +17,7 @@ from . import wind_web_search
 
 KEY = 'wind_sections_v1'
 DEFAULTS = (
-    ('nearby','周边要闻','校园公告、出行、活动与周边商业','清华大学 周边 校园',('local',),6),
+    ('nearby','周边动态','校园公告、出行、活动与周边商业','清华大学 周边 校园',('local',),6),
     ('brands','品牌与竞品','茶饮品牌上新、联名、渠道与门店动态','茶饮 上新 联名',('competitor',),6),
     ('customers','消费与客群','消费数据、人群和场景变化','现制茶饮 消费 趋势',('consumption','audience'),5),
     ('trending','热点与内容','与餐饮门店相关的话题和内容热度','茶饮 热门 新品',('hotspot',),4),
@@ -58,7 +58,12 @@ def today():
 def settings(c):
     row=c.execute('SELECT value FROM settings WHERE key=?',(KEY,)).fetchone()
     if row:
-        return json.loads(row[0])
+        record = json.loads(row[0])
+        if not any(section['title']=='周边动态' for section in record['sections']):
+            for section in record['sections']:
+                if section['id']=='nearby' and section['title']=='周边要闻':
+                    section['title']='周边动态'
+        return record
     return {'revision':0,'sections':[{'id':key,'title':title,'need':need,'query':query,
                 'limit':limit,'enabled':True} for key,title,need,query,_kinds,limit in DEFAULTS]}
 

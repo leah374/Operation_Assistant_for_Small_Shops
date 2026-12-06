@@ -7,17 +7,24 @@ from .attribution_sources import TOPICS
 from .tools import ToolRunner
 
 
-def _external_read(case, topic_tools):
+DETAIL_TOPICS = {
+    'weather-calendar': ('weather','calendar'),
+    'district-competition': ('neighborhood','events','competition','local_market'),
+    'external-factors': ('neighborhood','events','competition','local_market','online','weather','calendar'),
+}
+
+
+def _external_read(case, detail_topics):
     worker=ToolRunner(None,case['scenario'],case['as_of'])
     try:
         with db.connect() as connection:
             connection.execute('PRAGMA query_only=ON')
             connection.execute('BEGIN')
             worker.c=connection
-            results={tool:worker.call(tool,period=case['period']) for tool in topic_tools}
+            result=worker.call('scan_external_signals',period=case['period'],detail_topics=detail_topics)
     except SQLiteError:
-        results={tool:{'error':'source_unavailable'} for tool in topic_tools}
-    return results,worker.trace
+        result={'error':'source_unavailable'}
+    return result.get('topics',{}),worker.trace
 
 
 def _knowledge_read(case, question, last_day):
@@ -43,10 +50,10 @@ def collect(investigation, plan):
     """
     inv=investigation
     runner=inv.runner
-    topic_tools=tuple(TOPICS)
+    detail_topics=sorted({topic for skill in plan['focus_skills'] for topic in DETAIL_TOPICS.get(skill,())})
     inv.load('external-factors','核对外部来源的覆盖、可用时点、地域与证据等级')
     with ThreadPoolExecutor(max_workers=2,thread_name_prefix='attribution') as pool:
-        external_job=pool.submit(_external_read,inv.case,topic_tools)
+        external_job=pool.submit(_external_read,inv.case,detail_topics)
         knowledge_job=pool.submit(_knowledge_read,inv.case,plan['question'],plan['dates'][-1])
         begin=len(runner.trace)
         triage=runner.call('get_triage_summary')
@@ -58,17 +65,19 @@ def collect(investigation, plan):
         external_refs=_join_trace(runner,trace,'external')
         knowledge,trace=knowledge_job.result()
         knowledge_refs=_join_trace(runner,trace,'knowledge')
-    topics={meta[0]:{'label':meta[1],'status':external[tool].get('status','unavailable'),
-                     'evidence_ref':external_refs.get(tool),'source_refs':external[tool].get('source_refs',[]),
-                     'observations':len(external[tool].get('rows',[])),'context':external[tool].get('context',[])}
-            for tool,meta in TOPICS.items()}
+    topics={}
+    for key,label,_ in TOPICS.values():
+        source=external.get(key,{})
+        topics[key]={'label':label,'status':source.get('status','unavailable'),
+                     'evidence_ref':external_refs.get('scan_external_signals'),'source_refs':source.get('source_refs',[]),
+                     'observations':len(source.get('rows',[])),'context':source.get('context',[])}
     lanes={'internal':{'status':'unavailable' if (triage.get('error') or inside.get('error')) else 'ready',
                        'tool_refs':internal_refs,'observations':len(inside.get('rows',[]))},
            'external':{'status':'ready' if all(v['status']!='unavailable' for v in topics.values()) else
                        'partial' if any(v['status']!='unavailable' for v in topics.values()) else 'unavailable',
                        'topics':topics},
            'knowledge':{'status':knowledge.get('mode','unavailable'),'tool_refs':knowledge_refs}}
-    external_events=[event for tool in topic_tools for event in external[tool].get('rows',[])]
+    external_events=[event for topic in external.values() for event in topic.get('rows',[])]
     return triage,inside.get('rows',[])+external_events,knowledge,lanes
 
 

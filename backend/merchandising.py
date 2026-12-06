@@ -1,10 +1,10 @@
 """Launch and promotion evidence for the simulated single-store replay."""
 from collections import defaultdict
 from datetime import date, timedelta
-from statistics import median
+from statistics import mean, median
 
 from .db import SCENARIOS, TODAY
-from .tools import ledger, scope
+from .tools import DRINK_CATEGORIES, ledger, scope
 
 TODAY_DATE = date.fromisoformat(TODAY)
 OPEN, CLOSE = 480, 1320
@@ -28,6 +28,8 @@ def migrate(c):
         product_id TEXT PRIMARY KEY REFERENCES products(id), launch_day TEXT NOT NULL,
         peer_id TEXT NOT NULL REFERENCES products(id), ingredient_cost_fen INTEGER NOT NULL,
         source_product_id TEXT REFERENCES products(id))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS historical_launches(
+        product_id TEXT PRIMARY KEY REFERENCES products(id), launch_day TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS offer_runs(
         id TEXT PRIMARY KEY, scenario TEXT NOT NULL, day TEXT NOT NULL, name TEXT NOT NULL,
         starts INTEGER NOT NULL, ends INTEGER NOT NULL, category TEXT NOT NULL, channel TEXT NOT NULL,
@@ -37,6 +39,7 @@ def migrate(c):
         merchant_discount_fen INTEGER NOT NULL CHECK(merchant_discount_fen>=0))""")
     c.execute('CREATE INDEX IF NOT EXISTS ix_offer_lines_offer ON offer_lines(offer_id)')
     if c.execute("SELECT 1 FROM settings WHERE key='launch_offer_fixture_v1'").fetchone():
+        _seed_historical_launches(c)
         return
     for pid, name, original, peer, age, cost, numerator, denominator in LAUNCH_SKUS:
         launched = (TODAY_DATE-timedelta(days=age-1)).isoformat()
@@ -73,6 +76,20 @@ def migrate(c):
               AND p.category1=? AND o.channel=? AND o.discount>0 AND p.price*l.qty>l.paid""",
                   (offer_id,sc,day,start,end,cat,ch))
     c.execute("INSERT INTO settings VALUES('launch_offer_fixture_v1','true')")
+    _seed_historical_launches(c)
+
+
+def _seed_historical_launches(c):
+    # The replay uses first recorded sales as simulated launch dates for archived products.
+    c.execute("""INSERT OR IGNORE INTO historical_launches
+        SELECT p.id,min(o.day) FROM products p
+        JOIN lines l ON l.product_id=p.id JOIN orders o ON o.id=l.order_id
+        WHERE o.shop='tea_001' AND o.scenario='base' AND o.status='confirmed'
+          AND NOT EXISTS (SELECT 1 FROM product_launches WHERE product_id=p.id)
+          AND NOT EXISTS (SELECT 1 FROM historical_launches WHERE product_id=p.id)
+          AND EXISTS (SELECT 1 FROM product_launches pl JOIN products current ON current.id=pl.product_id
+                      WHERE current.category1=p.category1 AND current.category2=p.category2)
+        GROUP BY p.id""")
 
 
 def _day(value):
@@ -135,9 +152,10 @@ def launched_products(c, scenario, period, minute, rows=None, filters=None):
         age = (_day(days[-1])-_day(p['launch_day'])).days+1
         trend = []
         if live:
-            for start in range(window['start']//60*60,window['end'],60):
+            for start in range(window['start']//60*60,min(window['end'],watermark),60):
                 lines = [r for r in own if start<=r['minute']<start+60]
-                trend.append({'at':start,'net_fen':sum(r['net'] for r in lines)})
+                trend.append({'at':start,'net_fen':sum(r['net'] for r in lines),
+                              'units':sum(r['qty'] for r in lines)})
         else:
             for day in qualified_days:
                 trend.append({'day':day,'net_fen':sum(r['net'] for r in own if r['day']==day)})
@@ -170,6 +188,7 @@ def launched_products(c, scenario, period, minute, rows=None, filters=None):
             else:
                 recommendation, action = '缩量优化再测','先小批试卖，一次只改一个变量，例如配方或价格，再对比同档商品。'
         launches.append({**p,**stats,'age_days':age,'observed_days':len(qualified_days),
+                         'sale_unit':'杯' if p['category1'] in DRINK_CATEGORIES else '件',
                          'complete_days':complete_days,'category_share':stats['net_fen']/category_net
                          if category_net>0 and 'product' not in filters else None,
                          'peer_net_fen':peer_net if peer else None,'refund_rate':refund_rate,
@@ -194,6 +213,35 @@ def launched_products(c, scenario, period, minute, rows=None, filters=None):
 def _eligible(rows, offer, start, end):
     return [row for row in rows if start<=row['minute']<end and row['category1']==offer['category']
             and row['channel']==offer['channel']]
+
+
+def growth_offer(c, scenario, sales):
+    """Find a named offer with redemptions and growth in the same slice."""
+    window = sales['scope']
+    minute = window['as_of']
+    offers = c.execute("""SELECT * FROM offer_runs
+        WHERE scenario=? AND day=? AND known_minute<=? AND starts<? AND ends>?""",
+        (scenario, TODAY, minute, window['end'], window['start'])).fetchall()
+    if not offers:
+        return None
+    current = ledger(c, scenario, window['current'], window['start'], window['end'], minute, 'hour')
+    baseline = ledger(c, scenario, sales['baseline_dates'], window['start'], window['end'], minute, 'hour')
+    candidates = []
+    for offer in offers:
+        start = max(window['start'], offer['starts'])
+        end = min(window['end'], offer['ends'])
+        current_slice = _eligible(current, offer, start, end)
+        baseline_slice = _eligible(baseline, offer, start, end)
+        if not baseline_slice:
+            continue
+        linked = {row['line_id'] for row in c.execute(
+            'SELECT line_id FROM offer_lines WHERE offer_id=?', (offer['id'],))}
+        orders = {row['id'] for row in current_slice if row['line_id'] in linked}
+        increase = sum(row['net'] for row in current_slice)-sum(row['net'] for row in baseline_slice)
+        if orders and increase > 0:
+            candidates.append({'id':offer['id'], 'name':offer['name'],
+                               'orders':len(orders), 'scope_change_fen':increase})
+    return max(candidates, key=lambda offer: (offer['scope_change_fen'], offer['orders'], offer['id']), default=None)
 
 
 def _offer_result(c, scenario, offer, day_rows, minute, allow_comparison):
@@ -276,5 +324,56 @@ def promotion_review(c,scenario,period,minute,rows=None,filters=None,question=''
 
 
 def live_overview(c, scenario, minute):
-    return {'launches':launched_products(c,scenario,'today',minute),
+    launches = launched_products(c,scenario,'today',minute)
+    watermark = min(minute,825) if launches['status']=='partial' else minute
+    partial_day = minute<CLOSE+5 or launches['status']=='partial'
+    if launches['rows']:
+        first = min(_day(row['launch_day']) for row in launches['rows'])
+        days = [(first+timedelta(days=offset)).isoformat() for offset in range((TODAY_DATE-first).days)]
+        references = defaultdict(list)
+        for row in c.execute("""SELECT l.product_id,h.product_id AS reference_id,h.launch_day AS reference_launch
+                FROM product_launches l JOIN products p ON p.id=l.product_id
+                JOIN products peer ON p.category1=peer.category1 AND p.category2=peer.category2
+                JOIN historical_launches h ON h.product_id=peer.id
+                WHERE h.launch_day<l.launch_day AND h.product_id<>l.product_id"""):
+            references[row['product_id']].append(row)
+        samples_by_product = {}
+        read_days = set(days)
+        for product in launches['rows']:
+            samples = defaultdict(list)
+            samples_by_product[product['product_id']] = samples
+            for reference in references[product['product_id']]:
+                launch = _day(reference['reference_launch'])
+                length = min(product['age_days'],(_day(product['launch_day'])-launch).days)
+                for index in range(length):
+                    day = (launch+timedelta(days=index)).isoformat()
+                    samples[index+1].append((reference['reference_id'],day))
+                    read_days.add(day)
+        quantities = defaultdict(int)
+        same_time_quantities = defaultdict(int)
+        observed = set()
+        for row in ledger(c,scenario,sorted(read_days),OPEN,CLOSE,minute,'today'):
+            key = row['product_id'],row['day']
+            observed.add(row['day'])
+            quantities[key] += row['qty']
+            if row['minute']<watermark:
+                same_time_quantities[key] += row['qty']
+        for product in launches['rows']:
+            product['daily_units'] = [
+                {'day':day,'units':quantities[(product['product_id'],day)]}
+                for day in days if day>=product['launch_day']
+            ]
+            product['daily_units'].append({
+                'day':TODAY, 'units':product['units'], 'partial':partial_day,
+            })
+            averages = []
+            for age,samples in sorted(samples_by_product[product['product_id']].items()):
+                partial = partial_day and age==product['age_days']
+                counts = same_time_quantities if partial else quantities
+                values = [counts[(product_id,day)] for product_id,day in samples if day in observed]
+                if len(values)>=2:
+                    averages.append({'age':age,'partial':partial,'units':mean(values),'sample_count':len(values)})
+            product['category_launch_average'] = averages
+    launches['watermark'] = watermark
+    return {'launches':launches,
             'promotions':promotion_review(c,scenario,'today',minute)}

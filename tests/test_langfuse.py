@@ -9,6 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from backend import db, server, observability
+from backend.attribution_sources import read_topic
 
 
 class LangfuseSmoke(unittest.TestCase):
@@ -71,6 +72,29 @@ class LangfuseSmoke(unittest.TestCase):
             traces = observability.traces(c, task_id=task_id)
             self.assertEqual(traces[0]['status'], 'delivered')
             self.assertIn('/traces/'+traces[0]['trace_id'], traces[0]['url'])
+
+    def test_external_tool_trace_retains_evidence_text(self):
+        with db.connect() as c:
+            result = read_topic(c, 'price', 870, 'hour', 'get_competitor_signals')
+            item = next(row for row in result['context']
+                        if row['id'] == 'wind:price:peer-drink')
+            self.assertIn('低糖轻乳', item['fact'])
+            self.assertEqual(item['status'], 'unverified')
+            step = observability._tool_steps([{'tool': 'get_competitor_signals',
+                'arguments': {'period': 'hour'}, 'status': 'ok', 'result': result}])[0]
+            observability.enqueue(c, 'evidence-test', 'chat.diagnosis', 'price',
+                                  input={'question': '销售额为什么下降'}, steps=[step])
+            payload = json.loads(c.execute(
+                "SELECT payload FROM trace_outbox WHERE event_key='evidence-test'").fetchone()[0])
+        spans = payload['resourceSpans'][0]['scopeSpans'][0]['spans']
+        tool = next(span for span in spans if span['name'] == 'tool.get_competitor_signals')
+        attrs = {entry['key']: entry['value'] for entry in tool['attributes']}
+        output = json.loads(attrs['langfuse.observation.output']['stringValue'])
+        observed = next(row for row in output['result']['context']
+                        if row['id'] == 'wind:price:peer-drink')
+        self.assertEqual(observed['fact'], item['fact'])
+        self.assertIn('销量信息', observed['limitations'])
+        self.assertEqual(observed['status'], 'unverified')
 
 
 if __name__ == '__main__':

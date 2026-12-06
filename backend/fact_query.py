@@ -81,12 +81,16 @@ def _rule_spec(text, period, filters):
 
 def plan(c, text, period, filters):
     values=_values(c)
-    rules=_rule_spec(text,period,infer_filters(c,text,filters,values))
+    ad_question=any(w in text.casefold() for w in ('广告','投流','售券额','roas','roi'))
+    # An ad plan may share its name with a product category. Do not infer a
+    # store-order filter from the name of a platform advertising plan.
+    rules=_rule_spec(text,period,filters if ad_question else infer_filters(c,text,filters,values))
     response=invoke('fact_parser',{'question':text,'periods':PERIODS,'dimensions':DIMENSIONS,
                                    'metrics':METRICS,'known_values':values,
                                    'context_period':period,'context_filters':filters})
     out=response.get('output') or {}
     allowed_group=(*DIMENSIONS,'plan','creative',None)
+    checks={}
     if response.get('status')=='ok' and isinstance(out,dict):
         metric=out.get('metric');group=out.get('group_by')
         proposed_filters=out.get('filters')
@@ -95,18 +99,26 @@ def plan(c, text, period, filters):
         explicit_family=(rules['metric']=='net_sales' and metric in FIELDS if isinstance(metric,str)
                          else False)
         explicit_family=explicit_family or metric==rules['metric']
-        valid=(isinstance(metric,str) and metric in METRICS and out.get('period') in (*PERIODS,None) and group in allowed_group
-               and family_ok and explicit_family
-               and isinstance(proposed_filters,dict) and
-               all(k in DIMENSIONS and isinstance(v,str) and v in values[k] and
-                   filters.get(k,v)==v and (v in text or filters.get(k)==v)
-                   for k,v in proposed_filters.items()))
+        checks={'known_metric':isinstance(metric,str) and metric in METRICS,
+                'allowed_period':out.get('period') in (*PERIODS,None),
+                'allowed_group':group in allowed_group and family_ok,
+                'same_metric_family_as_question':explicit_family,
+                'supported_filters':isinstance(proposed_filters,dict) and
+                (not ad_question or not proposed_filters or proposed_filters==filters) and
+                all(k in DIMENSIONS and isinstance(v,str) and v in values[k] and
+                    filters.get(k,v)==v and (v in text or filters.get(k)==v)
+                    for k,v in proposed_filters.items()) if isinstance(proposed_filters,dict) else False}
+        valid=all(checks.values())
         if valid:
             spec={'metric':metric,'period':period or out.get('period'),
                   'filters':{**rules['filters'],**proposed_filters},'group_by':group,
                   'top_n':max(1,min(10,out.get('top_n',3))) if type(out.get('top_n')) is int else 3}
-            return spec,{'source':'validated_model','status':response['status'],'model':response.get('model')}
-    return rules,{'source':'rules','status':response.get('status'),'model':response.get('model')}
+            return spec,{**response,'source':'validated_model','rule_spec':rules,
+                         'validation':checks}
+    return rules,{**response,'source':'rules','rule_spec':rules,
+                  'validation':checks,'fallback_reason':(
+                      '模型提议未通过：'+', '.join(key for key,passed in checks.items() if not passed)
+                      if checks else '模型未返回可校验的查询计划')}
 
 
 def _fmt(value, metric):
@@ -227,10 +239,12 @@ def answer(c, scenario, text, period=None, filters=None, as_of=None, case_id=Non
         else:value=sum(r[field] for r in totals)
         ranked=sorted(rows,key=lambda r:r[field] if r[field] is not None else -1,reverse=True)[:spec['top_n']]
         detail='；'.join(f"{r['name']} {_fmt(r[field],metric)}" for r in ranked)
+        caution=(' 平台归因售券额不等于门店收入；当前缺少该计划售券与门店核销订单的完整映射，无法换算广告带来的门店收入。'
+                 if metric=='ad_attributed_sales' else '')
         return {'status':'ok' if rows else 'no_data',
                 'answer':f"{PERIODS[spec['period']]}{plan_name or creative_name or '全部广告'}{METRICS[metric]} {_fmt(value,metric)}。"
                          +(f" {dimension=='plan' and '计划' or '素材'}：{detail}。" if group and detail else '')
-                         +' 统计截至 '+f"{result['cutoff']//60:02d}:00，使用平台报表口径。",
+                         +' 统计截至 '+f"{result['cutoff']//60:02d}:00，使用平台报表口径。"+caution,
                 'query_spec':{**spec,'ad_plan':plan_name,'ad_creative':creative_name},'decision':decision,
                 'source_refs':[f"ads:{scenario}:{spec['period']}:{plan_name or creative_name or 'all'}"],
                 'trace':runner.trace,'data':{'actual':value,'rows':ranked}}

@@ -10,6 +10,40 @@ from .bailian import compose,configuration
 def money(n):return f'¥{n/100:,.2f}'
 
 
+def node_result(name,value):
+    if name=='调取次日经营目标与跟进事项':
+        profile=value.get('profile') or {}
+        matches={key:[{'id':row['id'],'title':row.get('title'),'version':row.get('version')}
+                      for row in value.get(key,[])] for key in ('policies','facts','experiences','followups')}
+        return {'store_profile':{'name':profile.get('name'),'opens':profile.get('opens'),
+                                 'closes':profile.get('closes')},'matches':matches,
+                'reason':'目标日期与情境下没有匹配的经营记忆' if not any(matches.values()) else None}
+    if name=='获取全店销售额并核对水位':
+        sales=value['sales']
+        return {'quality':value['quality'],'status_note':value['status_note'],
+                'sales':{key:sales.get(key) for key in ('actual','baseline','delta','pct','orders','aov','refund')},
+                'source_watermarks':value['source_watermarks']}
+    if name=='拆解核心金额贡献':
+        return {'top':value.get('top',[]),'denominator_delta_fen':value.get('denominator_delta_fen'),
+                'warning':value.get('warning'),'reason':value.get('reason')}
+    if name=='整合今日经营与店主事实':
+        return {'events':value['events'],'source_note':value['source_note'],'unknowns':value['unknowns'],
+                'ads_status':value['ads'].get('status')}
+    if name=='获取明日已知计划和履约安排':
+        return {key:value.get(key) for key in ('planned_operations','campaign_schedule',
+                'supply_commitments','preorder_commitments','owner_clarification','note') if key in value}
+    if name=='读取明日天气、日历和商圈来源快照':
+        return {'events':value['events'],'sources':value['sources'],'note':value['note']}
+    if name=='计算同口径基线与回测经验范围':
+        return {key:value.get(key) for key in ('status','method_version','target_date','point_fen',
+                'low_fen','high_fen','backtest','limitations','text')}
+    if name=='筛选事实、形成建议并校验模型输出':
+        return {'editor_mode':value['editor_mode'],'model_status':value['model']['status'],
+                'selected':value['selected'],'rendered_text':value['rendered_text'],
+                'question':value['question']}
+    return value
+
+
 def build_catalog(result):
     s=result['sales'];ops=result['operations'];external=result['external'];forecast=result['forecast']
     catalog={'overall':[],'contributions':[],'tomorrow':[],'actions':[]}
@@ -103,8 +137,10 @@ def run_daily(c,scenario,period,request_key,use_model=None,parent=None,answer=No
              'metric_id':'store_net_sales_v1','profile':profile,'source_mode':'simulated'}
     tools=DailyTools(c,context);nodes=[]
     def node(name,fn=None):
-        start=time.perf_counter();value=fn() if fn else None
-        nodes.append({'name':name,'status':'completed','elapsed_ms':round((time.perf_counter()-start)*1000,2)})
+        start=time.perf_counter();began=time.time_ns();value=fn() if fn else None
+        nodes.append({'name':name,'status':'completed','elapsed_ms':round((time.perf_counter()-start)*1000,2),
+                      'timing_ns':[began,time.time_ns()],
+                      'output':node_result(name,value) if value is not None else {'context':context}})
         return value
     node('绑定营业日、观察时点和报告版本')
     memory=node('调取次日经营目标与跟进事项',lambda:recall(c,scenario,'daily',minute=minute,target_day=context['target_date']))

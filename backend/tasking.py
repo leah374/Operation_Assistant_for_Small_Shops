@@ -1,5 +1,6 @@
 """One business investigation may span many messages, revisions and source pushes."""
 import json
+from time import time_ns
 
 from .db import dump
 from .model_gateway import invoke
@@ -77,22 +78,34 @@ def route(c, text, thread, context, period):
     if (current and current['kind']=='fact_query' and current['status']=='awaiting_input'
             and PERIOD_ANSWERS.get(text.rstrip('。！!?？'))==period and period is not None):
         return {'route':'fact_query','same_task':True,'task_id':current['id'],'period':period,
-                'filters':current_filters,'decision_source':'scope_reply','model':{'status':'not_needed'}}
+                'filters':current_filters,'decision_source':'scope_reply','model':{'status':'not_needed'},
+                'active_task_before':{k:current[k] for k in ('id','kind','status','subject','period')},
+                'requested_period':period,'requested_filters':requested_filters}
+    model_started=time_ns()
     model = invoke('intent', {'question':text,
                               'active_task':{k:current[k] for k in ('id','kind','status','subject','period','filters') if k in current} if current else None,
                               'context':context,'period':period,'allowed_routes':['fact_query','attribution']})
+    model_finished=time_ns()
     out=model.get('output') or {}
     valid=model.get('status')=='ok' and out.get('route') in ('fact_query','attribution') and type(out.get('same_task')) is bool
     route_name=out['route'] if valid else proposed
-    explicit_cause=any(w in text for w in CAUSE_WORDS)
+    # “广告归因售券额” is a metric name, not a request for causal diagnosis.
+    explicit_cause=any(w in text for w in CAUSE_WORDS if w!='归因') or (
+        '归因' in text and not any(w in text for w in ('广告归因售券额','平台归因售券额')))
     if explicit_cause:
         route_name='attribution'
+    filling_scope=bool(current and current['kind']=='attribution' and
+                       current['status']=='awaiting_input' and current['period'] is None and
+                       period in PERIODS and not explicit_cause and
+                       not any(w in text for w in FACT_WORDS))
     scope_changed=bool(current and (period in PERIODS and current['period'] and period!=current['period']
                        or requested_filters and requested_filters!=current_filters or context.get('as_of') is not None))
     compatible=bool(current and current['status'] in ('active','awaiting_input','completed') and
-                    not scope_changed)
+                    (not scope_changed or filling_scope))
     followup=any(text.startswith(w) for w in FOLLOW_WORDS)
-    suggested_same=(out['same_task'] if valid else followup)
+    suggested_same=True if filling_scope else (out['same_task'] if valid else followup)
+    if filling_scope:
+        route_name='attribution'
     if route_name=='fact_query' and current and current['kind']=='attribution':
         suggested_same=followup
     same=bool(compatible and suggested_same and
@@ -100,5 +113,12 @@ def route(c, text, thread, context, period):
     return {'route':route_name,'same_task':bool(same),'task_id':current['id'] if same else None,
             'period':period or (current['period'] if same else None),
             'filters':requested_filters or (current_filters if same else {}),
-            'decision_source':'validated_model' if valid and (not explicit_cause or route_name==out['route']) else 'rules',
-            'model':{k:model.get(k) for k in ('status','model','usage','provider_request_id','elapsed_ms','http_status') if k in model}}
+            'active_task_before':{k:current[k] for k in ('id','kind','status','subject','period') } if current else None,
+            'requested_period':period,'requested_filters':requested_filters,
+            'decision_source':'scope_completion' if filling_scope else (
+                'validated_model' if valid and (not explicit_cause or route_name==out['route']) else 'rules'),
+            'route_checks':{'model_schema_valid':valid,'explicit_cause':explicit_cause,
+                            'scope_changed':scope_changed,'scope_completion':filling_scope,
+                            'current_task_compatible':compatible,
+                            'model_proposed_route':out.get('route'),'model_proposed_same_task':out.get('same_task')},
+            'model':{**model,'timing_ns':[model_started,model_finished]}}

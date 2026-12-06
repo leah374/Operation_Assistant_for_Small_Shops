@@ -19,12 +19,14 @@ class DailyTools:
     def __init__(self,c,context):self.c=c;self.context=context;self.trace=[];self.evidence=[]
     def call(self,name,**args):
         if name not in CATALOG:raise ValueError('未知晚报工具')
-        start=time.perf_counter();rid=self.context['report_id'];eid=f'{rid}:{name}'
+        start=time.perf_counter();began=time.time_ns();rid=self.context['report_id'];eid=f'{rid}:{name}'
         result=getattr(self,'_'+name)(**args)
         self.c.execute('INSERT INTO daily_evidence VALUES(?,?,?,?,?)',(eid,rid,name,CATALOG[name],dump(result)))
         link='/daily-data.html?'+urlencode({'report_id':rid,'evidence_id':eid})
         self.evidence.append({'id':eid,'kind':name,'label':CATALOG[name],'url':link})
-        self.trace.append({'tool':name,'arguments':args,'status':'ok','elapsed_ms':round((time.perf_counter()-start)*1000,2),
+        context={key:self.context.get(key) for key in ('report_id','scenario','business_date','period','minute')}
+        self.trace.append({'tool':name,'arguments':args,'bound_context':context,'status':'ok','elapsed_ms':round((time.perf_counter()-start)*1000,2),
+                           'timing_ns':[began,time.time_ns()],
                            'evidence_id':eid,'result':result})
         return result
     def _daily_sales(self):

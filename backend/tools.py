@@ -2,9 +2,11 @@ import json, time
 from datetime import date,timedelta
 from .db import TODAY,SCENARIOS,setting
 from .analysis_tools import CATALOG as ANALYSIS_TOOLS, P1
-from .attribution_sources import EXTERNAL_TYPES, TOPICS, read_topic
+from .attribution_sources import EXTERNAL_TYPES, TOPICS, read_topic, read_topics
+from .wind_planning import TOOLS as WIND_TOOLS
 
 DIMENSIONS={'category1':'一级品类','category2':'二级品类','product':'商品','channel':'渠道','fulfillment':'履约方式','customer':'新老客','amount_band':'订单金额段','discount_class':'优惠方式','business':'业务场景','hour':'小时'}
+DRINK_CATEGORIES = frozenset(('茶乳饮品', '鲜果饮品', '原叶茶'))
 PERIODS={'hour':'近一小时','today':'今日截至回放时点','yesterday':'昨日全天','week':'近7天同期','month':'近28天同期'}
 TOOL_CATALOG={
  'query_sales':{'description':'查询统一交易、可比基线与金额贡献','required':['period'],'properties':{'period':list(PERIODS),'filters':list(DIMENSIONS)}},
@@ -23,6 +25,10 @@ TOOL_CATALOG.update({name:{'description':desc,'required':args,'priority':'P1' if
 
 TOOL_CATALOG.update({name:{'description':'按已知时点读取'+topic[1],'required':['period'],
                            'scope':'diagnosis'} for name,topic in TOPICS.items()})
+TOOL_CATALOG['scan_external_signals']={'description':'按同一时点批量核对外部来源，展开相关背景正文',
+                                       'required':['period'],'scope':'diagnosis'}
+TOOL_CATALOG.update({name:{'description':description,'required':['question','sources'],'scope':'wind'}
+                     for name,description in WIND_TOOLS.items()})
 
 def scope(period,minute):
     if period not in PERIODS: raise ValueError('请选择有效分析周期')
@@ -53,7 +59,7 @@ def ledger(c,scenario,days,start,end,minute,period):
         n=totals[r['id']];r['amount_band']='低于¥20' if n<2000 else '¥20–39.99' if n<4000 else '¥40–79.99' if n<8000 else '¥80及以上';r['hour']=str(r['minute']//60)+':00'
     return result
 
-def query_sales(c,scenario,period='hour',filters=None,minute=None,*, frozen=None):
+def query_sales(c,scenario,period='hour',filters=None,minute=None,*, frozen=None, include_group_counts=False):
     minute=minute or int(setting(c,'minute')); f=scope(period,minute); filters=filters or {}
     if set(filters)-set(DIMENSIONS):raise ValueError('不支持的筛选维度')
     def take(rows):return [r for r in rows if all(not v or v=='全部' or r[k]==v for k,v in filters.items())]
@@ -72,9 +78,20 @@ def query_sales(c,scenario,period='hour',filters=None,minute=None,*, frozen=None
     quality='delayed' if asof<minute else 'baseline_missing' if chosen is None else 'ok'
     def group(key):
         agg={}
+        order_ids={}
         for rows,side in [(current,'actual'),(base,'baseline')]:
             for r in rows:
                 a=agg.setdefault(r[key],{'name':r[key],'actual':0,'baseline':0});a[side]+=r['net']
+                if include_group_counts and side=='actual':
+                    order_ids.setdefault(r[key],set()).add(r['id'])
+                    a['units']=a.get('units',0)+r['qty']
+                    if r['category1'] in DRINK_CATEGORIES:
+                        a['drink_units'] = a.get('drink_units', 0) + r['qty']
+        if include_group_counts:
+            for name,a in agg.items():
+                a['orders']=len(order_ids.get(name,()))
+                a.setdefault('units',0)
+                a.setdefault('drink_units', 0)
         for r in agg.values():r['delta']=r['actual']-r['baseline'];r['score']=r['delta']/delta if abs(delta)>=100 and quality=='ok' else None
         return sorted(agg.values(),key=lambda r:-(r['score'] or 0))
     n=len({r['id'] for r in current});bn=len({r['id'] for r in base});aov=actual/n if n else 0;baov=baseline/bn if bn else 0
@@ -157,6 +174,8 @@ class ToolRunner:
         missing=set(TOOL_CATALOG[name]['required'])-set(args)
         if missing:raise ValueError('工具参数缺失: '+','.join(missing))
         start=time.perf_counter()
+        started_ns=time.time_ns()
+        ref=f'tool:{len(self.trace)+1}'
         try:
             if name=='query_sales':
                 if self.analysis:
@@ -169,10 +188,13 @@ class ToolRunner:
                 out=get_events(self.c,self.scenario,minute=self.minute,external=name=='get_category_signals',**options)
                 if self.analysis and (node is not None or kinds):
                     out['rows']=self.analysis.scoped_events(out['rows'],node or {},kinds)
-            elif name in TOPICS:
+            elif name in TOPICS or name=='scan_external_signals':
                 if self.analysis and args['period']!=self.analysis.period:
                     raise ValueError('诊断周期已固定')
-                out=read_topic(self.c,self.scenario,self.minute,args['period'],name)
+                if name=='scan_external_signals':
+                    out={'status':'ok','topics':read_topics(self.c,self.scenario,self.minute,**args)}
+                else:
+                    out=read_topic(self.c,self.scenario,self.minute,args['period'],name)
             elif name=='get_ad_performance':
                 options=dict(args);node=options.pop('node',None)
                 out=ad_performance(self.c,self.scenario,self.minute,**options)
@@ -214,14 +236,27 @@ class ToolRunner:
             elif name=='load_skill':
                 from .skills import load_skill
                 out=load_skill(**args)
+            elif name in WIND_TOOLS:
+                from .wind_planning import RUNNERS
+                out=RUNNERS[name](self,**args)
             else:
                 if self.analysis is None:raise ValueError('此工具需要已绑定的诊断任务')
                 out=getattr(self.analysis,name)(**args)
             trace_args={k:v for k,v in args.items() if k!='frozen'}
             if args.get('frozen') is not None:trace_args['uses_frozen_ledger']=True
-            self.trace.append({'tool':name,'arguments':trace_args,'status':'ok','elapsed_ms':round((time.perf_counter()-start)*1000,2),'result':out,
-                               'evidence_ref':f'tool:{len(self.trace)+1}'});return out
+            context={'scenario':self.scenario,'as_of_minute':self.minute}
+            if self.analysis is not None:
+                context.update({'case_id':self.analysis.case['id'],'period':self.analysis.period,
+                                'filters':self.analysis.filters,'snapshot_id':self.analysis.snapshot_id})
+            self.trace.append({'tool':name,'arguments':trace_args,'bound_context':context,'status':'ok','elapsed_ms':round((time.perf_counter()-start)*1000,2),'result':out,
+                               'evidence_ref':ref,'timing_ns':[started_ns,time.time_ns()]});return out
         except Exception as e:
             out={'tool':name,'error':type(e).__name__,'message':str(e)}
-            self.trace.append({'tool':name,'arguments':{k:v for k,v in args.items() if k!='frozen'},'status':'failed','result':out})
+            context={'scenario':self.scenario,'as_of_minute':self.minute}
+            if self.analysis is not None:
+                context.update({'case_id':self.analysis.case['id'],'period':self.analysis.period,
+                                'filters':self.analysis.filters,'snapshot_id':self.analysis.snapshot_id})
+            self.trace.append({'tool':name,'arguments':{k:v for k,v in args.items() if k!='frozen'},
+                               'bound_context':context,'status':'failed','result':out,
+                               'evidence_ref':ref,'timing_ns':[started_ns,time.time_ns()]})
             return out

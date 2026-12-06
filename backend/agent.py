@@ -1,5 +1,6 @@
 import json,uuid
 from datetime import datetime,timedelta,date,timezone
+from time import time_ns
 from .db import TODAY,setting,dump
 from .tools import ToolRunner,query_sales,memories,DIMENSIONS,PERIODS
 from .skills import LEGACY_CATALOG
@@ -119,9 +120,13 @@ def analyze(c,case, *, memory_context=None):
 def save_revision(c,case,followup=None):
     analysis_case={**case,'question':case['question']+'\n续问：'+followup} if followup else case
     from .shop_memory import recall, record_diagnosis
+    recall_started=time_ns()
     memory_context=recall(c,case['scenario'],'attribution',period=case['period'],minute=case['as_of'],
                           filters=json.loads(case['filters']),question=analysis_case['question'],exclude_case=case['id'])
+    delegate_started=time_ns()
     result=analyze(c,analysis_case,memory_context=memory_context)
+    result['execution_timing']={'memory_ns':[recall_started,delegate_started],
+                                'attribution_ns':[delegate_started,time_ns()]}
     v=case['revision']+1
     result.update({'case_id':case['id'],'version':v,'question_original':case['question'],'created_at':now()})
     c.execute('INSERT INTO revisions VALUES(?,?,?,?)',(case['id'],v,now(),dump(result)));c.execute('UPDATE cases SET revision=?,status=?,updated_at=? WHERE id=?',(v,result['status'],now(),case['id']))

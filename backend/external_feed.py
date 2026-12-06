@@ -130,9 +130,12 @@ def _observed_signals(c, scenario, lower, minute, region):
     return items
 
 
+WIND_DAY_RANGES = (3,7,14,30,60,90)
+
+
 def briefing(c, scenario, minute, days=7):
-    if days not in (7,30):
-        raise ValueError('请选择最近7天或30天')
+    if days not in WIND_DAY_RANGES:
+        raise ValueError('请选择最近 3、7、14、30、60 或 90 天')
     day = date.fromisoformat(TODAY)
     lower = (day-timedelta(days=days-1)).isoformat()
     upper = (day+timedelta(days=7)).isoformat()
@@ -164,14 +167,14 @@ def briefing(c, scenario, minute, days=7):
 
 
 def find_item(c, scenario, minute, item_id):
-    result = briefing(c,scenario,minute,days=30)
+    result = briefing(c,scenario,minute,days=max(WIND_DAY_RANGES))
     return next((item for item in result['items'] if item['id']==item_id),None)
 
 
 def public_briefing(days=30, *, display_day=None):
     """Read the verified snapshot separately from scenario and replay data."""
-    if days not in (7,30):
-        raise ValueError('请选择最近7天或30天')
+    if days not in WIND_DAY_RANGES:
+        raise ValueError('请选择最近 3、7、14、30、60 或 90 天')
     snapshot=json.loads((ROOT/'data'/'tsinghua_public.json').read_text(encoding='utf-8-sig'))
     checked=snapshot['checked_on']
     day=display_day or checked
@@ -194,7 +197,7 @@ def public_briefing(days=30, *, display_day=None):
 
 
 def find_public_item(item_id):
-    return next((item for item in public_briefing()['items'] if item['id']==item_id),None)
+    return next((item for item in public_briefing(max(WIND_DAY_RANGES))['items'] if item['id']==item_id),None)
 
 
 def case_evidence(c, case_id, source_id):

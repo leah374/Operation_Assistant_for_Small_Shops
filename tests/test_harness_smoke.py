@@ -88,7 +88,7 @@ class HarnessSmoke(unittest.TestCase):
         real_call=tools.ToolRunner.call
 
         def sync_runner(runner,tool_name,**arguments):
-            if tool_name in ('get_triage_summary','get_local_market_signals'):
+            if tool_name in ('get_triage_summary','scan_external_signals'):
                 both_lanes.wait()
             return real_call(runner,tool_name,**arguments)
 
@@ -121,6 +121,21 @@ class HarnessSmoke(unittest.TestCase):
         spans=json.loads(stored[0])['resourceSpans'][0]['scopeSpans'][0]['spans']
         self.assertTrue({'attribution.parallel_collection','attribution.cross_validation',
                          'tool.compare_event_windows'}<={span['name'] for span in spans})
+        by_id={span['spanId']:span for span in spans}
+        by_name={span['name']:span for span in spans}
+        def parent_name(span):
+            return by_id[span['parentSpanId']]['name']
+        self.assertEqual(parent_name(by_name['main_agent.delegate_attribution']),'chat.diagnosis')
+        self.assertEqual(parent_name(by_name['attribution.parallel_collection']),'main_agent.delegate_attribution')
+        self.assertEqual(parent_name(by_name['attribution.collect.external']),'attribution.parallel_collection')
+        self.assertEqual(parent_name(by_name['tool.scan_external_signals']),'attribution.collect.external')
+        self.assertEqual(parent_name(by_name['tool.compare_event_windows']),'attribution.react')
+        self.assertNotIn('tool.load_skill',by_name)
+        self.assertEqual(parent_name(by_name['main_agent.reply']),'chat.diagnosis')
+        for span in spans[1:]:
+            ancestor=by_id[span['parentSpanId']]
+            self.assertLessEqual(int(ancestor['startTimeUnixNano']),int(span['startTimeUnixNano']))
+            self.assertGreaterEqual(int(ancestor['endTimeUnixNano']),int(span['endTimeUnixNano']))
         self.example('内外因交叉核验',before=original['summary'],question=original['question'],
                      after=result['summary'],unchanged_snapshot=result['sales']['snapshot_id'],
                      checks=[{'event':x['event_id'],'lane':x['lane'],'status':x['result']['judgment'],
@@ -128,21 +143,34 @@ class HarnessSmoke(unittest.TestCase):
                              for x in checks])
 
     def test_model_action_is_restricted_to_options(self):
+        from backend.react_agent import AttributionLoop
         observations=[]
+        actual_choices=AttributionLoop._branch_choices
+        def comparable(controller):
+            choices=actual_choices(controller)
+            if not controller.selected and len(choices)>1:
+                return [choices[0],{**choices[1],'priority':choices[0]['priority']}]
+            return choices
         def proposed(slot,context):
-            if slot=='attribution_router':return {'status':'ok','output':{'branch_ids':[]}}
-            if slot=='attribution_step':
-                observations.append(context['observations'])
-                action='unregistered' if len(observations)==1 else context['allowed_actions'][0]['id']
-                return {'status':'ok','output':{'action_id':action}}
-            return {'status':'not_configured','output':None}
-        with patch('backend.react_agent.invoke',side_effect=proposed):
+            observations.append(context['allowed_actions'])
+            return {'status':'ok','output':{'action_id':'unregistered'}}
+        with patch.object(AttributionLoop,'_branch_choices',new=comparable), \
+             patch('backend.react_agent.invoke',side_effect=proposed):
             result=self.post('/api/cases',question='近一小时销售额为什么下降？',period='hour')
         loop=result['investigation']['loop_trace']
+        probes=result['investigation']['branch_probes']
+        self.assertEqual(len(probes),3)
+        self.assertEqual(len(result['investigation']['selected']),1)
+        self.assertIn(result['investigation']['selected'][0]['id'],{probe['id'] for probe in probes})
+        procedures=[step['tool'] for step in result['trace']]
+        self.assertEqual(procedures.count('probe_attribution_branch'),3)
+        self.assertTrue(all(i<procedures.index('split_metric_by_dimension') for i,tool in
+                            enumerate(procedures) if tool=='probe_attribution_branch'))
         self.assertEqual(loop[0]['decision']['proposed_action_id'],'unregistered')
         self.assertEqual(loop[0]['decision']['selected_by'],'rules')
-        self.assertTrue(observations[1], '第二次模型决策要收到上一轮工具观察')
-        self.assertTrue(any(r['decision']['selected_by']=='validated_model' for r in loop))
+        self.assertGreater(len(observations[0]),1)
+        self.assertLessEqual(len(observations),2)
+        self.assertTrue(any(r['decision']['selected_by']=='mandatory' for r in loop))
         self.assertTrue(all(r['action_id'] in r['allowed_action_ids'] for r in loop))
         self.assertTrue(all(x['status']=='ok' for x in result['trace']))
         self.assertLessEqual(len(result['investigation']['selected']),3)

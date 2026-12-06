@@ -10,7 +10,7 @@ from . import tasking, wind_preferences
 
 TOPICS = {
     'new_product': {
-        'title':'新品设计','skill':'launch-review',
+        'title':'新品设计','skill':'launch-review','tool':'review_launch_reference',
         'aliases':('新品设计','设计新品','开发新品','试做新品','研发新品','上什么新品'),
         'sources':('public:winter-tea-nov','public:luckin-yunnan-nov23'),
         'intro':'先做一款现有原料能支持的小样，把下一次采购留到验证之后。',
@@ -21,7 +21,7 @@ TOPICS = {
         'question':'你更想测试口味、减少原料积压，还是提高下午时段的销售额？'
     },
     'competitor': {
-        'title':'竞品应对','skill':'district-competition',
+        'title':'竞品应对','skill':'district-competition','tool':'compare_competitor_signals',
         'aliases':('竞品应对','应对竞品','应对竞争','隔壁抢','隔壁降价','竞品动作'),
         'sources':('public:nearby-chagee','public:chagee-nishuihan-dec4','public:luckin-yunnan-nov23'),
         'intro':'周边门店可以查客源是否重叠。头部品牌的上新或联名，可用来选一个本店能低成本试验的做法。',
@@ -32,7 +32,7 @@ TOPICS = {
         'question':'你想先看周边是否分流，还是从头部品牌上新里找一个可以试的做法？'
     },
     'promotion': {
-        'title':'优惠活动设计','skill':'promotion-review',
+        'title':'优惠活动设计','skill':'promotion-review','tool':'estimate_offer_budget',
         'aliases':('优惠活动设计','做个活动','设计优惠','下一轮优惠','下次活动','设计活动','优惠方案'),
         'sources':('public:kunqu-dec6','public:catering-oct'),
         'intro':'先定一个活动目标和预算，再决定发什么券。建议从一款单品、一个时段做起。',
@@ -43,7 +43,7 @@ TOPICS = {
         'question':'这次更需要带新客、增加非高峰订单，还是处理余料？'
     },
     'supplier': {
-        'title':'供应商比选','skill':'supply-substitution',
+        'title':'供应商比选','skill':'supply-substitution','tool':'compare_supplier_quotes',
         'aliases':('供应商比选','选供应商','找供应商','换供应商','对比供应商','比价'),
         'sources':('public:milk-nov3','public:packaging-landscape'),
         'intro':'先把同规格到店成本、起订量和应急交期放到一张表，再决定要不要试单。',
@@ -138,6 +138,7 @@ def advice(c,scenario,topic,text,notes):
             item=runner.call('get_external_evidence',source_id=source_id).get('item')
             if item:
                 evidence.append({key:item[key] for key in ('id','title','source_url','limits')})
+    planning=runner.call(config['tool'],question=' '.join([*reversed(notes),text]),sources=evidence)
     personalized=_discussion(topic,text,notes)
     answer=personalized or config['intro']
     question=config['question']
@@ -147,7 +148,8 @@ def advice(c,scenario,topic,text,notes):
                   'promotion':'你想优先选哪一款商品、哪个时段来试？',
                   'supplier':'你有当前到店单价、起订量或候选报价可以一起比较吗？'}[topic]
     data={'topic':topic,'title':config['title'],'skill':skill['title'],'skill_id':skill['name'],
-          'actions':config['actions'],'evidence':evidence,'question':question}
+          'actions':config['actions'],'evidence':evidence,'question':question,
+          'planning':planning,'planning_tool':config['tool']}
     return answer,data,runner.trace
 
 

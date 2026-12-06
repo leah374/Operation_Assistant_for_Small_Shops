@@ -1,13 +1,14 @@
 """Bounded ReAct-style attribution controller over approved, scoped actions."""
-from time import monotonic
+from time import monotonic, time_ns
 
 from .model_gateway import invoke
 from .tools import DIMENSIONS, TOOL_CATALOG
 
 MAX_ROUNDS = 20
 MAX_BRANCHES = 3
-MAX_MODEL_CALLS = 5
-MODEL_BUDGET_SECONDS = 35
+MAX_MODEL_CALLS = 2
+MODEL_BUDGET_SECONDS = 14
+MATERIAL_DELTA_FEN = 2500
 FOLLOW_UPS = {
     'paid_orders_effect': ('channel','hour','category1','product','customer'),
     'ticket_paid_effect': ('product','category2','discount_class','channel','amount_band'),
@@ -38,6 +39,10 @@ class AttributionLoop:
         self.stop_reason=None;self.route={'status':'rules','selected_by':'rules'}
         self.domain=domain;self.requested=requested;self.candidates=candidates
         self.done_tools=set()
+        self.skill_guidance={}
+        self.stop_details={}
+        self.branch_rows={}
+        self.probes=[]
         self.model_calls=0;self.model_status=None
         self.model_deadline=monotonic()+MODEL_BUDGET_SECONDS
         self._deduplicate_branches()
@@ -49,6 +54,7 @@ class AttributionLoop:
             key=tuple(frozenset(x['line_id'] for x in rows) for rows in pair)
             if key not in seen:
                 seen.add(key);unique.append(row)
+                self.branch_rows[row['id']]=tuple({line['line_id']:line['net'] for line in side} for side in pair)
         self.ranked=unique
 
     def _model(self, slot, context):
@@ -63,23 +69,6 @@ class AttributionLoop:
             result=invoke(slot,context)
         self.model_status=result.get('status')
         return result
-
-    def _shortlist(self):
-        response=self._model('attribution_router',{'question':self.inv.case['question'],
-                         'ranked_branches':self.ranked[:12], 'budget':MAX_BRANCHES,
-                         'snapshot_id':self.triage['snapshot_id']})
-        ids=(response.get('output') or {}).get('branch_ids')
-        index={r['id']:r for r in self.ranked[:12]}
-        valid=(response.get('status')=='ok' and isinstance(ids,list) and
-               0<len(ids)<=MAX_BRANCHES and
-               all(isinstance(x,str) and x in index for x in ids) and len(set(ids))==len(ids) and
-               len({index[x]['dimension'] for x in ids})==len(ids))
-        if valid:
-            picked=[index[x] for x in ids]
-            rest=[r for r in self.ranked if r['id'] not in ids]
-            self.ranked=picked+rest
-        self.route={'status':response.get('status'),
-                    'selected_by':'validated_model' if valid else 'rules'}
 
     def _specialist_options(self):
         options=[];seen=set()
@@ -121,24 +110,24 @@ class AttributionLoop:
     def _options(self):
         branch=self.branch
         if not branch:
-            used={r['dimension'] for r in self.selected}
-            choices=[r for r in self.ranked if r['dimension'] not in used][:6]
+            specialist=self._specialist_options()
+            explicit=[item for item in specialist if item['requested']]
+            planned_reviews=[item for item in explicit if item['skill'] in {'launch-review','promotion-review'}]
+            if planned_reviews:
+                return planned_reviews
+            mechanisms=[item for item in self._mechanism_options() if item['required']]
+            if self.selected and (explicit or mechanisms):
+                return explicit or mechanisms
+            choices=self._branch_choices()
             options=[{'id':'open:'+r['id'],'kind':'open','branch_id':r['id'],
                       'skill':'horizontal-drilldown','tool':'split_metric_by_dimension',
                       'description':f"{DIMENSIONS[r['dimension']]} {r['name']} 变化 {r['delta_fen']} 分；先定位父维度",
-                      'priority':r['priority']} for r in choices] if len(self.selected)<MAX_BRANCHES else []
-            specialist=self._specialist_options()
-            planned_reviews=[item for item in specialist if item['requested'] and
-                             item['skill'] in {'launch-review','promotion-review'}]
-            if planned_reviews:
-                return planned_reviews
-            mechanisms=self._mechanism_options()
-            options=mechanisms+specialist+options
-            can_end=(self.closed or not choices) and not any(
-                x.get('requested') or x.get('required') for x in options)
-            if can_end:
-                options.append({'id':'finish','kind':'finish','description':'交叉核验已覆盖可检验线索，保留其余待查项'})
-            return options
+                      'priority':r['priority']} for r in choices]
+            if options:
+                return options
+            if explicit or mechanisms:
+                return explicit or mechanisms
+            return [{'id':'finish','kind':'finish','description':'按证据充分度结束排查'}]
         stage=branch['stage'];r=branch['row']
         if stage=='opened':
             return [{'id':'decompose:'+r['id'],'kind':'decompose','skill':'revenue-factor-decomposition',
@@ -148,7 +137,7 @@ class AttributionLoop:
             dims=[d for d in FOLLOW_UPS[branch['factor']] if d not in locked][:3]
             options=[{'id':'follow:'+r['id']+':'+d,'kind':'follow','dimension':d,
                       'skill':'horizontal-drilldown','tool':'split_metric_by_dimension',
-                      'description':f"沿{DIMENSIONS[d]}定位{branch['factor']}的变化"} for d in dims]
+                      'description':f"沿{DIMENSIONS[d]}定位{branch['factor']}的变化"} for d in dims[:1]]
             if not dims:
                 options.append({'id':'close:'+r['id'],'kind':'close','description':'没有合法的进一步切片'})
             return options
@@ -156,34 +145,74 @@ class AttributionLoop:
             return [{'id':'refine:'+r['id'],'kind':'refine','skill':'revenue-factor-decomposition',
                      'tool':'decompose_metric','description':'在子切片内按上一轮的主要因素继续纵向拆解'}]
         if stage in ('followed','refined'):
-            options=[]
-            if self.events and not branch.get('verified'):
-                options.append({'id':'verify:'+r['id'],'kind':'verify','skill':'hypothesis-validation',
-                                'tool':'assess_hypothesis_evidence','description':'核对事件时间、范围、方向和反证'})
             alternate=next((x for x in self.triage['dimensions'][r['dimension']] if x['name']!=r['name']),None)
             if alternate and not branch.get('compared'):
-                options.append({'id':'compare:'+r['id'],'kind':'compare','skill':'horizontal-drilldown',
-                                'tool':'compare_control_slices','description':'比较同维度互斥参照切片'})
-            if not options or branch.get('verified'):
-                options.append({'id':'close:'+r['id'],'kind':'close','description':'当前路径已完成金额下钻'})
-            return options
+                return [{'id':'compare:'+r['id'],'kind':'compare','skill':'horizontal-drilldown',
+                         'tool':'compare_control_slices','description':'比较同维度互斥参照切片'}]
+            return [{'id':'close:'+r['id'],'kind':'close','description':'当前路径已完成金额下钻'}]
         return []
 
-    def _fallback(self, options):
-        explicit=next((x for x in options if x.get('requested')),None)
-        if explicit:return explicit
-        mandatory_check=next((x for x in options if x.get('required')),None)
-        if mandatory_check:return mandatory_check
-        finish=next((x for x in options if x['kind']=='finish'),None)
-        if finish and self.closed and self.selected:
-            root_delta=abs(self.triage['formula']['delta'])
-            concentration=abs(self.selected[0]['delta_fen'])
-            if root_delta>=2500 and concentration>=.7*root_delta:
-                return finish
-        for kind in ('open','decompose','follow','refine','verify','compare','close','specialist','finish','mechanism'):
-            option=next((x for x in options if x['kind']==kind),None)
-            if option:return option
-        return None
+    def _branch_choices(self):
+        root_delta=self.triage['formula']['delta']
+        if not self.selected:
+            if abs(root_delta)<MATERIAL_DELTA_FEN:
+                self.stop_details={'code':'small_change'}
+                return []
+            available=[probe['ranked'] for probe in self.probes if probe['status']=='ok']
+            if not available:
+                self.stop_details={'code':'no_material_slice'}
+            return available
+
+        from .attribution_harness import synthesis
+        findings,_=synthesis(self.candidates,self.inv.mechanism_checks,self.inv.local_reviews)
+        clarification=self.inv.runner.analysis.request_owner_clarification(findings,self.events)
+        if clarification.get('question'):
+            self.stop_details={'code':'owner_clarification'}
+            return []
+
+        current,baseline=self.branch_rows[self.selected[0]['id']]
+        covered_delta=sum(current.values())-sum(baseline.values())
+        remainder=root_delta-covered_delta
+        floor=max(MATERIAL_DELTA_FEN,abs(root_delta)*.3)
+        conflict=any(check['result'].get('judgment')=='conflicting'
+                     for check in self.inv.mechanism_checks.values())
+        broad_check=any(
+            check['result'].get('judgment')=='consistent' and check['result'].get('controls')
+            and not check['result'].get('target')
+            and check['result']['active']['delta_fen']*root_delta>0
+            and abs(check['result']['active']['delta_fen'])>=.7*abs(root_delta)
+            for check in self.inv.mechanism_checks.values()
+        )
+        investigate_remainder=remainder*root_delta>0 and abs(remainder)>=floor and not broad_check
+        self.stop_details={'code':'evidence_sufficient' if not investigate_remainder and not conflict else
+                           'remaining_evidence','remaining_delta_fen':remainder,
+                           'broad_window_checked':broad_check,'conflict':conflict}
+        return []
+
+    def _probe_candidates(self):
+        """Read one shallow result per distinct candidate dimension before choosing."""
+        if abs(self.triage['formula']['delta'])<MATERIAL_DELTA_FEN:
+            return
+        dominant=max(self.triage['formula']['components'],key=lambda row:abs(row['effect']),default=None)
+        seen=set()
+        for row in self.ranked:
+            if row['dimension'] in seen:
+                continue
+            seen.add(row['dimension'])
+            result=self.inv.runner.call('probe_attribution_branch',node={'filters':row['filters']})
+            evidence_ref=self.inv.runner.trace[-1]['evidence_ref']
+            formula=result.get('formula',{})
+            lead=max(formula.get('components',[]),key=lambda item:abs(item['effect']),default=None)
+            adjustment=1.15 if lead and dominant and lead['factor']==dominant['factor'] and (
+                lead['effect']*dominant['effect']>0) else 1
+            self.probes.append({'id':row['id'],'status':result.get('status','unavailable'),
+                                'scope':row['filters'],'delta_fen':result.get('delta_fen'),
+                                'lead_factor':lead,'aligned_events':result.get('aligned_events',[]),
+                                'evidence_ref':evidence_ref,'formula':formula,
+                                'ranked':{**row,'priority':round(row['priority']*adjustment)}})
+            if len(self.probes)==MAX_BRANCHES:
+                break
+        self.probes.sort(key=lambda row:-row['ranked']['priority'])
 
     def _observe(self, result):
         if not isinstance(result,dict):return {'status':'invalid'}
@@ -216,7 +245,11 @@ class AttributionLoop:
 
     def _choose(self, options, round_number):
         from .skills import load_skill
-        skill_guidance={name:load_skill(name)['instructions'] for name in sorted({x['skill'] for x in options if x.get('skill')})}
+        names=sorted({x['skill'] for x in options if x.get('skill')})
+        for name in names:
+            if name not in self.skill_guidance:
+                self.skill_guidance[name]=load_skill(name)['instructions']
+        skill_guidance={name:self.skill_guidance[name] for name in names}
         context={'question':self.inv.case['question'],'snapshot_id':self.triage['snapshot_id'],
                  'round':round_number,'remaining_rounds':MAX_ROUNDS-round_number+1,
                  'scope':{'period':self.inv.case['period'],'filters':self.inv.runner.analysis.filters},
@@ -227,6 +260,8 @@ class AttributionLoop:
                  'events':[{k:e.get(k) for k in ('id','type','status','aligned','category','channel')}
                            for e in self.events[:8]],
                  'selected_branches':[{'id':r['id'],'delta_fen':r['delta_fen']} for r in self.selected],
+                 'branch_probes':[{k:probe[k] for k in ('id','scope','delta_fen','lead_factor','aligned_events')}
+                                  for probe in self.probes if probe['status']=='ok'],
                  'observations':[{'action_id':d['action_id'],'observation':d['observation']}
                                  for d in self.decisions[-4:]],
                  'allowed_actions':[{k:x[k] for k in ('id','description','skill','tool','priority') if k in x}
@@ -240,21 +275,30 @@ class AttributionLoop:
                  'prior_investigations':[{'id':row['id'],'title':row['title'],'scope':row['scope'],
                                           'status':row['status']}
                                          for row in self.inv.memory_context.get('experiences',[])[:2]]}
+        start_ns=time_ns()
         model=self._model('attribution_step',context)
+        model_timing=[start_ns,time_ns()]
         proposed=(model.get('output') or {}).get('action_id')
         chosen=next((x for x in options if x['id']==proposed),None) if model.get('status')=='ok' else None
         source='validated_model' if chosen else 'rules'
-        if not chosen:chosen=self._fallback(options)
+        if not chosen:chosen=options[0]
         return chosen,{'status':model.get('status'),'model':model.get('model'),
+                       'request_messages':model.get('request_messages'),'output':model.get('output'),
                        'usage':model.get('usage'),'provider_request_id':model.get('provider_request_id'),
+                       'timing_ns':model_timing if model.get('model') else None,'elapsed_ms':model.get('elapsed_ms'),
                        'selected_by':source,'proposed_action_id':proposed if isinstance(proposed,str) and len(proposed)<=100 else None,
                        'reason':action_reason(model,source)}
 
     def _execute(self, action):
         inv=self.inv;kind=action['kind']
         if kind=='finish':
-            self.stop_reason='主要变动切片与优先线索已经核验，保留其余待查项'
-            return {'status':'finished'}
+            reasons={'small_change':'净变化低于下钻门槛，保留已核验线索',
+                     'no_material_slice':'没有达到下钻门槛的可比切片',
+                     'owner_clarification':'缺少会改变判断的现场事实，先向店主确认',
+                     'remaining_evidence':'主分支已核对，未解释变化或冲突证据保留待查',
+                     'evidence_sufficient':'主变化已对账并检查关键参照，继续下钻不改变当前建议'}
+            self.stop_reason=reasons.get(self.stop_details.get('code'),reasons['evidence_sufficient'])
+            return {'status':'finished',**self.stop_details}
         if kind=='close':
             self.closed.append(self.branch['row']['id']);self.branch=None
             return {'status':'branch_closed'}
@@ -293,15 +337,18 @@ class AttributionLoop:
                 inv.cache[tool]=result
             return self._observe(result)
         if kind=='open':
-            r=next(x for x in self.ranked if x['id']==action['branch_id'])
+            probe=next(item for item in self.probes if item['id']==action['branch_id'])
+            r=probe['ranked']
             result,node=inv.tool_step('split_metric_by_dimension','horizontal',self.root_id,{},
                                      '快速定位优先金额切片',dimension=r['dimension'])
-            self.selected.append(r);self.branch={'row':r,'stage':'opened','node':node}
+            self.selected.append(r);self.branch={'row':r,'stage':'opened','node':node,'probe':probe}
             return self._observe(result)
         branch=self.branch;r=branch['row'];scope={'filters':r['filters']}
         if kind=='decompose':
-            result,node=inv.tool_step('decompose_metric','vertical',branch['node'],scope,
-                                     '在当前切片内复算订单、每单实收与退款',formula='net-sales-three-factor-v1')
+            probe=branch['probe']
+            result=probe['formula']
+            node=inv.step('vertical',branch['node'],scope,result,
+                          '沿用主分支浅查时同一快照的三因素分解',probe['evidence_ref'])
             branch['node']=node;branch['stage']='decomposed'
             components=result.get('components') or []
             branch['factor']=max(components,key=lambda x:abs(x['effect']))['factor'] if components else 'paid_orders_effect'
@@ -322,14 +369,6 @@ class AttributionLoop:
                                      '锁定子切片后复核主因素的构成',formula=formula)
             branch['node']=node;branch['stage']='refined'
             return self._observe(result)
-        if kind=='verify':
-            focused=branch.get('focused_scope',scope)
-            result,node=inv.tool_step('assess_hypothesis_evidence','verification',branch['node'],
-                                     focused,'核对事件与切片的时间、对象和反证',events=self.events)
-            inv.local_reviews.append({'scope':focused,'candidates':result.get('candidates',[]),
-                                      'evidence_ref':inv.graph[-1]['evidence_ref']})
-            branch['node']=node;branch['verified']=True
-            return self._observe(result)
         if kind=='compare':
             alt=next(x for x in self.triage['dimensions'][r['dimension']] if x['name']!=r['name'])
             result,node=inv.tool_step('compare_control_slices','verification',branch['node'],scope,
@@ -340,24 +379,38 @@ class AttributionLoop:
         raise ValueError('未注册的归因行动')
 
     def run(self):
-        if len(self.ranked)>1:self._shortlist()
+        loop_started=time_ns()
+        self._probe_candidates()
         for number in range(1,MAX_ROUNDS+1):
             options=self._options()
             if not options:
                 self.stop_reason='没有新的合法行动'
                 break
-            # Mandatory single-step transitions need no model call.
+            round_started=time_ns()
+            trace_start=len(self.inv.runner.trace)
+            contested=(len(options)>1 and options[0]['kind']=='open' and
+                       options[1]['priority']>=.8*options[0]['priority'])
             if len(options)==1:
                 action=options[0];decision={'status':'not_needed','selected_by':'mandatory','reason':'仅有一个合法下一步'}
-            else:action,decision=self._choose(options,number)
+            elif contested and self.model_status not in (None,'ok'):
+                action=options[0];decision={'status':self.model_status,'selected_by':'rules','reason':'模型不可用，按证据排序继续'}
+            elif contested and self.model_calls<MAX_MODEL_CALLS and monotonic()<self.model_deadline-1:
+                action,decision=self._choose(options,number)
+            else:
+                action=options[0];decision={'status':'not_needed','selected_by':'rules','reason':'采用确定的工具顺序或优先切片'}
             if action is None:
                 self.stop_reason='无可执行行动'
                 break
             graph_size=len(self.inv.graph)
             observation=self._execute(action)
+            if action['kind']=='open' and len(self.selected)==1:
+                self.route={'status':decision['status'],'selected_by':decision['selected_by'],
+                            'selected_branch_ids':[action['branch_id']],'reason':decision['reason']}
             self.decisions.append({'round':number,'allowed_action_ids':[x['id'] for x in options],
                                    'action_id':action['id'],'kind':action['kind'],'decision':decision,
                                    'observation':observation,
+                                   'timing_ns':[round_started,time_ns()],
+                                   'tool_refs':[row['evidence_ref'] for row in self.inv.runner.trace[trace_start:] if row.get('evidence_ref')],
                                    'evidence_ref':self.inv.graph[-1]['evidence_ref'] if len(self.inv.graph)>graph_size else None})
             if 'error' in observation and self.branch:
                 self.branch=None
@@ -373,7 +426,10 @@ class AttributionLoop:
                 'incomplete_branches':[r['id'] for r in self.selected if r['id'] not in self.closed],
                 'pending_checks':[a['id'] for a in self._specialist_options()+self._mechanism_options()],
                 'branch_limit':MAX_BRANCHES,'routing':self.route,'stop_reason':self.stop_reason,
-                'loop_trace':self.decisions,'round_limit':MAX_ROUNDS,'model_call_limit':MAX_MODEL_CALLS}
+                'stop_details':self.stop_details,'model_attempts':self.model_calls,
+                'branch_probes':[{k:v for k,v in probe.items() if k not in ('formula','ranked')} for probe in self.probes],
+                'loop_trace':self.decisions,'timing_ns':[loop_started,time_ns()],
+                'round_limit':MAX_ROUNDS,'model_call_limit':MAX_MODEL_CALLS}
 
 
 def action_reason(model, source):

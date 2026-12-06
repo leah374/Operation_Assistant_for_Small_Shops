@@ -434,7 +434,9 @@ class ProductTests(unittest.TestCase):
         self.assertTrue(all(e['metric']['delta_fen']<0 for e in r['scanner']['candidates'] if e['kind'].endswith('decline')))
 
     def test_proactive_main_selection_rendering_and_trace_are_queryable(self):
-        self.scenario('promotion');first=self.post('/api/poll')
+        self.scenario('promotion')
+        with patch('backend.model_gateway.invoke',return_value={'status':'not_configured','output':None}):
+            first=self.post('/api/poll')
         main=first['main_agent_trace']
         self.assertTrue(main['delivered'])
         self.assertTrue(main['selected_event_ids'])
@@ -482,6 +484,39 @@ class ProductTests(unittest.TestCase):
         self.assertEqual(server.get_api('/api/proactive/settings',{}),config)
         self.assertFalse(server.get_api('/api/proactive/runs',{}))
         self.assertFalse(server.get_api('/api/conversations',{}))
+
+    def test_dashboard_trend_uses_five_minute_counter_watermarks(self):
+        self.post('/api/control',scenario='promotion',minute=870)
+        board=server.get_api('/api/dashboard',{'period':['hour']})
+        trend=board['trends']['footfall']
+        self.assertEqual(trend['window'],[810,870])
+        self.assertEqual([row['start'] for row in trend['segments']],list(range(810,870,5)))
+        self.assertTrue(all(row['baseline'] is not None for row in trend['segments']))
+        self.assertIsNone(trend['segments'][-1]['actual'])
+        with db.connect() as c:
+            count=c.execute("""SELECT entry_count FROM footfall_counts
+                WHERE scenario='promotion' AND day=? AND start_minute=810""",(db.TODAY,)).fetchone()[0]
+        self.assertEqual(sum(row['actual'] for row in trend['segments'][:3]),count)
+        self.assertEqual(board['trends']['sales']['scope']['start'],480)
+        self.post('/api/control',minute=872)
+        newer=server.get_api('/api/dashboard',{})['trends']['footfall']
+        self.assertIsNotNone(newer['segments'][-1]['actual'])
+        self.post('/api/control',scenario='stale',minute=870)
+        stale=server.get_api('/api/dashboard',{})['trends']['footfall']
+        self.assertTrue(all(row['actual'] is None for row in stale['segments'] if row['end']>825))
+
+    def test_dashboard_names_offer_only_when_window_has_linked_growth(self):
+        self.post('/api/control',scenario='promotion',minute=870)
+        summary=server.get_api('/api/dashboard',{})['live_summary']
+        self.assertEqual(summary['offer']['name'],'午后双杯优惠')
+        self.assertGreater(summary['offer']['orders'],0)
+        self.assertGreater(summary['offer']['scope_change_fen'],0)
+        self.assertIn('推测「午后双杯优惠」拉动增长',summary['action'])
+        with db.connect() as c:
+            c.execute('UPDATE offer_runs SET known_minute=871 WHERE id=?',(summary['offer']['id'],))
+        without_offer=server.get_api('/api/dashboard',{})['live_summary']
+        self.assertEqual(without_offer['status'],'high')
+        self.assertNotIn('offer',without_offer)
 
     def test_scheduled_scan_records_candidates_and_dispatches_independently(self):
         self.scenario('promotion')

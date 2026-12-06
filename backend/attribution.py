@@ -1,4 +1,6 @@
 """Bounded investigation of revenue changes. Main chat owns routing and delivery."""
+from time import time_ns
+
 from .skills import LEGACY_CATALOG
 from .attribution_harness import collect, synthesis
 from .tools import PERIODS, ToolRunner
@@ -74,12 +76,16 @@ class Investigation:
                 external_context={'item':item,**boundary}
                 external_ref=runner.trace[-1]['evidence_ref']
         if not quality.get('eligible'):
-            reason='销售或基线尚不完整，恢复来源后再判断经营变化。'
+            watermark=sales.get('watermark')
+            cutoff=f'{watermark//60:02d}:{watermark%60:02d}' if isinstance(watermark,int) else '未知'
+            observed=f"{case['as_of']//60:02d}:{case['as_of']%60:02d}"
+            reason=f'当前查询到 {observed}，交易数据仅同步至 {cutoff}；销售或基线尚不完整。先等待来源补齐，再判断经营变化。'
             if external_context:
                 reason=external_context['statement']+reason
             return {'status':'data_blocked','summary':reason,'sales':sales,'external_context':external_context,
                     'nodes':[{'name':'数据质量门控','status':'degraded'}],'trace':runner.trace,'candidates':[],'actions':[],
                     'memory_recall':memory_refs,'knowledge_matches':[]}
+        plan_started=time_ns()
         requested=[name for name,words in KEYWORDS.items()
                    if any(word.casefold() in case['question'].casefold() for word in words)]
         business_topics=review_topics(case['question'])
@@ -90,6 +96,7 @@ class Investigation:
                    'metric':sales['metric'],'snapshot_id':context['snapshot_id'],
                    'direction':'down' if sales['delta']<0 else 'up' if sales['delta']>0 else 'flat',
                    'focus_skills':requested}
+        plan_timing=[plan_started,time_ns()]
         self.load('quick-triage','先扫描汇总，生成少量高价值分支')
         self.load('revenue-factor-decomposition','对账净销售额三因素')
         triage,events,knowledge,lanes=collect(self,self.plan)
@@ -120,6 +127,7 @@ class Investigation:
                 domain.setdefault(item['skill_id'])
         from .react_agent import AttributionLoop
         investigation=AttributionLoop(self,ranked,triage,evidence,root,domain,requested,candidates).run()
+        synthesis_started=time_ns()
         candidates,conclusions=synthesis(candidates,self.mechanism_checks,self.local_reviews)
         self.load('clarification-planning','根据最终证据决定是否追问一个会改变结论的现场事实')
         question=runner.call('request_owner_clarification',candidates=candidates,events=evidence)
@@ -155,8 +163,14 @@ class Investigation:
         focus=next(((topic,review['rows'][0]) for topic,review in
                     [('launch-review',launches),('promotion-review',promotions)]
                     if topic in business_topics and (review or {}).get('rows')),None)
+        brief_started=time_ns()
         brief=build(sales,triage,candidates,runner.analysis.events,actions,question,
                     ads=self.cache.get('ads'),funnel=self.cache.get('funnel'),merchandising=focus)
+        if lanes['external']['status']=='unavailable':
+            failure=next((row for row in runner.trace if row['tool']=='scan_external_signals'
+                          and row['status']!='ok'),None)
+            reason='外部信号工具超时' if failure and failure.get('result',{}).get('error')=='TimeoutError' else '外部信息暂不可用'
+            brief['uncertainty']=f'{reason}，本轮未能核验外部影响；当前判断依据内部交易和现场记录，来源恢复后再复查。'
         if external_context:
             item=external_context['item']
             brief['uncertainty']=f"「{item['title']}」：{external_context['statement']}"
@@ -173,5 +187,7 @@ class Investigation:
                          +[{'name':'生成澄清或行动建议','status':'awaiting_input' if has_question else 'completed'}],
                 'factor_decomposition':triage['formula'],'investigation':{**investigation,'graph':self.graph,
                     'baseline_id':context['baseline_id'],'snapshot_id':context['snapshot_id'],
-                    'plan':self.plan,'lanes':lanes,'synthesis':conclusions},
+                    'plan':self.plan,'lanes':lanes,'synthesis':conclusions,
+                    'phase_timing_ns':{'plan':plan_timing,'synthesis':[synthesis_started,brief_started],
+                                       'brief':[brief_started,time_ns()]}},
                 'trace':runner.trace,'limitations':['经营信号与交易为模拟数据','金额分解是对账；候选因素不分摊因果金额']}

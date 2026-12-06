@@ -24,6 +24,7 @@ CATALOG = {
     'get_promotion_review': ('读取优惠核销、进度目标、补贴、匹配同期和下次活动建议', ['node']),
     'get_fulfillment_experience': ('核对制作观察、反馈覆盖和成功退款原因', ['node']),
     'assess_hypothesis_evidence': ('校验窗口、对象、反证并判候选等级', ['node','events']),
+    'probe_attribution_branch': ('浅查候选切片的订单、净额主因素和同范围事件', ['node']),
     'save_analysis_step': ('运行器记录已核验步骤和证据引用，由诊断版本事务落库', ['step']),
     'request_owner_clarification': ('从未闭合的经营证据生成一个待回答问题', ['candidates','events']),
     'get_customer_cohorts': ('读取客群标签、身份覆盖及可识别的重复交易', ['node']),
@@ -131,6 +132,17 @@ class AnalysisTools:
             dimensions[name] = sorted(rows,key=lambda r:(-abs(r['delta']),r['name']))[:3]
         return {'snapshot_id':self.snapshot_id,'actual':aggregate(actual),'baseline':aggregate(baseline),
                 'dimensions':dimensions,'formula':formula}
+
+    def probe_attribution_branch(self, node):
+        actual,baseline=self.rows(node)
+        current,reference=aggregate(actual),aggregate(baseline)
+        formula=decompose('net-sales-three-factor-v1',actual,baseline)
+        events=self.scoped_events(self.events.values(),node,None)
+        return {'status':'ok','snapshot_id':self.snapshot_id,'filters':{**self.filters,**node['filters']},
+                'delta_fen':current['net_fen']-reference['net_fen'],
+                'current':current,'baseline':reference,'formula':formula,
+                'aligned_events':[{'id':row['id'],'type':row['type'],'status':row['status']}
+                                  for row in events if row['aligned'] and row.get('region_match') is not False]}
 
     def rank_candidate_branches(self, triage, events=()):
         choices = []

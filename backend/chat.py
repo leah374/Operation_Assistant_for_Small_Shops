@@ -1,5 +1,6 @@
 """Conversation is the product shell. Daily/case/memory are capabilities, not destinations."""
 import json
+from time import time_ns
 from .db import TODAY,dump,setting
 from .external_feed import PUBLIC_SCOPE
 
@@ -73,7 +74,12 @@ def publish_poll(c,result):
                                                      'followups':memory_context.get('followups',[])}})
            if candidates and not unchanged_batch else {'status':'skipped','output':None})
     trace={'stage':'main_agent_screen_and_render','input_event_ids':[e['id'] for e in candidates],
-           'model':{k:v for k,v in model.items() if k!='output'},'policy':'同事件30分钟冷却、最多4类、保留原料和广告口径边界',
+           'input_events':candidates,'recent_deliveries':recent_delivery_context,
+           'unchanged_batch':unchanged_batch,
+           'model':model,'policy':{'version':'proactive_selection_v1','cooldown_minutes':30,
+                                   'maximum_event_types':4,'same_fact_suppression':True,
+                                   'inventory_rule':'配方消耗不等于实物库存',
+                                   'advertising_rule':'广告平台归因售券额不等于门店收入'},
            'rejected':[],'selected_event_ids':[],'rendered':None,'delivered':False,'message_id':None,
            'memory_recall':recall_refs(memory_context)}
     cutoff=datetime.fromisoformat(result['created_at'])-timedelta(minutes=30)
@@ -307,9 +313,13 @@ def respond(c,scenario,data):
                     '缺料','缺货','正常可售','暂停接单','关了接单','正常接单','记不清','不知道','没异常','无特别')):
                 command='clarification_draft';data={**data,'case_id':case['id'],'expected_version':case['revision']}
         if command=='ask':
-            scoped_context={**context,'filters':infer_filters(c,text,context.get('filters',{}))}
+            ad_fact=any(w in text.casefold() for w in ('广告','投流','售券额','roas','roi'))
+            scoped_context={**context,'filters':(context.get('filters',{}) if ad_fact else
+                                                  infer_filters(c,text,context.get('filters',{})))}
             period,_=parse_scope(text,data.get('period') or context.get('period'),scoped_context['filters'])
+            route_started=time_ns()
             routing=tasking.route(c,text,thread,scoped_context,period)
+            routing['timing_ns']=[route_started,time_ns()]
             command='fact_query' if routing['route']=='fact_query' else 'diagnose'
     user_message=append(c,thread,'user','text',text or {'daily':'整理今天的经营晚报','memory':'查看可复用经验','recheck':'用新证据重新核验','reply':'补充现场事实','fact':'记录现场情况','scope':'确认分析周期','open_case':'查看来源诊断'}.get(command,'查销售额变化'),{'context':context,'routing':routing})
     if command=='daily':
@@ -411,7 +421,14 @@ def respond(c,scenario,data):
             task_id=(routing or {}).get('task_id')
             if task_id and current and current['id']==task_id and current['case_id']:
                 id=current['case_id']
-                case=_case(c,id);r=save_revision(c,case,followup=text)
+                case=_case(c,id)
+                if (routing or {}).get('decision_source')=='scope_completion':
+                    c.execute('UPDATE cases SET period=?,filters=? WHERE id=?',
+                              (period,dump(filters),id))
+                    case=_case(c,id)
+                    r=save_revision(c,case)
+                else:
+                    r=save_revision(c,case,followup=text)
             else:
                 id=uid('case');c.execute('INSERT INTO cases VALUES(?,?,?,?,?,?,?,?,?,?)',(id,scenario,text or '销售额为何变化',period,dump(filters),'created',0,stamp(),stamp(),asof))
                 source_task=data.get('source_task_id')
@@ -449,7 +466,8 @@ def respond(c,scenario,data):
             task_id=known[0] if known else tasking.create(c,thread,scenario,'attribution',case['question'],case['period'],json.loads(case['filters']),case_id=case['id'])
         tasking.link_message(c,user_message,task_id)
         tasking.update(c,task_id,status='awaiting_input' if r['status'] in ('awaiting_input','awaiting_scope') else 'completed',
-                       case_id=r['case_id'],period=case['period'] if command!='diagnose' else period)
+                       case_id=r['case_id'],period=case['period'] if command!='diagnose' else period,
+                       filters=json.loads(case['filters']) if command=='diagnose' else None)
         tasking.event(c,task_id,'diagnosis_revision',{'case_id':r['case_id'],'version':r['version'],'status':r['status'],
                                                        'snapshot_id':r.get('investigation',{}).get('snapshot_id'),
                                                        'attribution_assessment':r.get('investigation',{}).get('synthesis',{}).get('assessment'),
@@ -458,6 +476,8 @@ def respond(c,scenario,data):
                                                        'knowledge_refs':[card['id'] for card in r.get('knowledge_matches',[])]})
         c.execute('UPDATE conversations SET active_case=? WHERE id=?',(r['case_id'],thread))
         c.execute('UPDATE conversations SET active_task=? WHERE id=?',(task_id,thread))
-        append(c,thread,'assistant','diagnosis',r.get('summary') or r.get('question','正在核验'),{'case_id':r['case_id'],'version':r['version'],'task_id':task_id,'routing':routing})
+        append(c,thread,'assistant','diagnosis',r.get('summary') or r.get('question','正在核验'),
+               {'case_id':r['case_id'],'version':r['version'],'task_id':task_id,'routing':routing,
+                'dispatch_command':command,'reply_started_ns':time_ns()})
     else:raise ValueError('未支持的助手操作')
     return read_thread(c,thread)

@@ -46,7 +46,8 @@ def compose(context):
         text=content.strip()
         if text.startswith('```'):text=text.split('\n',1)[1].rsplit('```',1)[0].strip()
         output=json.loads(text)
-        return {**config,'status':'ok','attempts':1,'output':output,'usage':data.get('usage',{}),
+        return {**config,'status':'ok','attempts':1,'output':output,'request_messages':payload['messages'],
+                'usage':data.get('usage',{}),
                 'provider_request_id':data.get('id'),'elapsed_ms':round((time.perf_counter()-start)*1000)}
     except HTTPError as e:
         # Do not log request headers, credentials or provider echo bodies.
@@ -54,6 +55,9 @@ def compose(context):
         try:
             error=json.loads(e.read()).get('error',{});code=str(error.get('code',''))[:80]
         except (ValueError,AttributeError):pass
-        return {**config,'status':'provider_error','http_status':e.code,'provider_error_code':code,'attempts':1,'output':None}
-    except (URLError,TimeoutError,OSError):return {**config,'status':'network_error','attempts':1,'output':None}
-    except (ValueError,KeyError,TypeError,IndexError):return {**config,'status':'invalid_output','attempts':1,'output':None}
+        return {**config,'status':'provider_error','http_status':e.code,'provider_error_code':code,'attempts':1,
+                'output':None,'request_messages':payload['messages']}
+    except (URLError,TimeoutError,OSError):return {**config,'status':'network_error','attempts':1,
+                                                    'output':None,'request_messages':payload['messages']}
+    except (ValueError,KeyError,TypeError,IndexError):return {**config,'status':'invalid_output','attempts':1,
+                                                             'output':None,'request_messages':payload['messages']}
