@@ -32,35 +32,57 @@ Windows 可双击 `start.cmd`。默认地址为 `http://127.0.0.1:18765`；端�
 
 对话发送“今天鲜果饮品的销售额为什么下降？”可打开「看证据与取证过程」。
 
+#### 主 Agent 链路
+
 ```mermaid
 flowchart TD
-    Owner["店主 · 提问、澄清或点击功能卡"] --> Main["主 Agent · 持久上下文、Task 管理、意图路由与触达筛选"]
-    StoreMemory["门店档案、现场事实、历史经验与偏好"] -->|按范围和有效期召回| Main
+    subgraph Inputs["入口与上下文"]
+        Scan["Proactive 后台扫描<br/>启用后默认每 15 分钟"]
+        Owner["店主提问<br/>或补充现场事实"]
+        Memory["门店记忆<br/>档案、现场事实与经验"]
+    end
 
-    PollClock["后台定时扫描 · 默认关闭，启用后默认 15 分钟"] --> Scanner["Proactive · 数据检查与结构化候选"]
-    Scanner -->|候选事实、证据和建议| Main
-    Main -->|重要性筛选、去重、冷却和改写| Inbox["经营助手 · 结论、建议、澄清与证据入口"]
+    Main["主 Agent<br/>Task 管理 · 意图路由<br/>提醒筛选与改写"]
+    Scan -->|结构化候选| Main
+    Owner --> Main
+    Memory -->|按范围召回| Main
 
-    Main -->|事实查询| Fact["轻链路 · 提取范围与指标、参数化查询、无数据兜底"]
-    Fact --> Inbox
-    Main -->|深度归因：委派任务和门店记忆| Scope["归因子 Agent · 明确问题、日期、水位、范围与共享基线"]
-    Scope --> Internal["内部经营取证 · 金额贡献、公式、渠道、商品、活动与现场"]
-    Scope --> External["外部因素 Skill 与 Tool · 本地、周边、网络、竞品、天气、事件、节假日"]
-    Scope --> Knowledge["行业与门店长文本知识库 · BM25 / BGE"]
-    Internal --> Probes["三条候选分支轻量试探"]
-    External --> Probes
-    Knowledge --> Probes
-    Probes --> Primary["选主分支"] --> React["ReAct · 横向维度与纵向公式、影响因素交替下钻"]
-    React --> Verify["交叉验证 · 同窗、反证、证据等级与停止条件"] --> Inbox
-    Verify --> Experience["按 Task 沉淀经验卡 · 去重、核验与复用"]
+    subgraph Execution[" "]
+        Alert["主动提醒<br/>去重和冷却后决定是否推送"]
+        Query["事实查询<br/>参数化取数，回答或澄清"]
+        Diagnose["深度归因子 Agent<br/>并行取证与 ReAct 下钻"]
+    end
 
-    DailyClock["打烊定时或店主请求"] --> Daily["打烊简报 Workflow · 取数、内外信息、预测、编辑校验与版本"] --> Inbox
-    WindClock["每日 06:00"] --> WindFeed["每日经营风向 · 前一日公开信息、来源与板块配置"] --> WindPage["风向信息流 · 搜索、收藏与来源链接"]
-    Owner -->|风向搜索或功能卡| WindTools["风向专用 Skill / Tool · 新品、竞品、优惠与供应商"] --> Inbox
-    BoardRefresh["店主刷新或页面自动刷新"] --> Dashboard["实时看板 · 经营快照与客流预测"]
+    Main --> Alert
+    Main --> Query
+    Main -->|委派任务| Diagnose
+
+    style Inputs fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+    style Execution fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+    style Main stroke:#4381ca,stroke-width:2px
 ```
 
-图中打烊简报和每日风向各有独立调度；事实查询不进入 ReAct。主 Agent 负责对话路由与主动候选筛选，数据提取、归因下钻和简报取数由对应链路完成。看板刷新只读取后端经营快照，不触发后台 Proactive 扫描。
+**归因子 Agent 内部**
+
+```mermaid
+flowchart TD
+    subgraph EvidenceStage["锁定问题与取证"]
+        direction LR
+        Scope["明确问题与范围<br/>锁定水位与基线"] --> Evidence["三路并行取证<br/>内部、外部、知识库"]
+    end
+
+    subgraph ReactStage["缩小范围与验证"]
+        direction LR
+        Probes["浅查最多三条候选<br/>选一个主分支"] --> React["ReAct 按需调用 Skill / Tool<br/>横向维度与纵向因素<br/>交替下钻"] --> Verify["同窗对照<br/>反证核验"]
+    end
+
+    EvidenceStage --> ReactStage --> Diagnosis["结论、建议与关键追问<br/>保存版本与 Task 经验卡"]
+
+    style EvidenceStage fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+    style ReactStage fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+```
+
+店主补充新事实后，归因子 Agent 沿用交易快照，在同一 Task 下更新判断。已保存的经验可在后续任务中按范围召回。
 
 归因子 Agent 锁定日期、范围、数据水位和共享可比基线。内部快扫与现场事实读取、外部七类来源读取及行业知识检索并行。内部链路沿用诊断事务，能读取店主刚补充的事实；外部读取使用独立的只读连接。外部来源覆盖本地同行与消费、周边、网络、竞品、天气、活动和节假日。观察信号能作为候选，预报、排期和网络样本带来源限制进入背景记录。
 
@@ -72,6 +94,37 @@ ReAct 先对最多三条候选金额分支做轻量试探，选出一个主分�
 - 行动标记“已完成”后可点“比较执行前后”，或调用 `POST /api/action/compare`（`id`、`request_id`、观察分钟 `minutes`）。前后窗口不足时显示待观察。
 
 百炼模型负责路由、查询计划和归因动作选择。模型不可用或动作无效时，使用规则并记录来源。部分服务观察、匿名顾客关联、抖音券到店订单样本由种子生成。缺少未支付取消、实物库存、完整客服和竞品交易来源时保留证据缺口。
+
+#### 独立业务链路
+
+```mermaid
+flowchart TD
+    subgraph Board["实时经营看板"]
+        direction LR
+        Refresh["手动或自动刷新"] --> Snapshot["读取后端经营快照"] --> Dashboard["更新看板与客流预测"]
+    end
+
+    subgraph Closing["打烊简报"]
+        direction LR
+        Trigger["定时触发或店主请求"] --> Workflow["固定 Workflow<br/>取数、预测、编辑校验"] --> Report["简报与原数据看板<br/>澄清后生成新版本"]
+    end
+
+    subgraph Wind["每日经营风向"]
+        direction LR
+        Edition["每日 06:00 更新"] --> Feed["按来源与板块<br/>整理前一日资讯"] --> WindPage["信息流、原文与收藏"]
+        Explore["主动搜索或点击功能卡"] --> WindTools["公开检索或专用 Skill / Tool"] --> WindResult["搜索结果或经营建议"]
+    end
+
+    %% Invisible links keep the three independent modules in reading order.
+    Board ~~~ Closing
+    Closing ~~~ Wind
+
+    style Board fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+    style Closing fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+    style Wind fill:transparent,stroke:#7a899d,stroke-dasharray:6 4
+```
+
+打烊简报与风向建议可在同一个经营助手里查看。看板刷新和主动提醒各有独立入口与频率。
 
 ### 经营记忆与行业知识库
 
