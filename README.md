@@ -26,7 +26,7 @@ Windows 可双击 `start.cmd`。默认地址为 `http://127.0.0.1:18765`；端�
 
 主指标为已确认商品行实收减截至观察时点已知的成功退款；广告平台归因售券额独立展示。不同维度的贡献不能相加，金额分解不等同于因果效应。
 
-### 归因工具与证据
+### Agent 流程与取证
 
 普通对话由主 Agent 判断是否续接任务，再分派到事实查询或归因。事实查询把问题转成限定指标、周期、维度和筛选项的查询计划，由现有参数化 SQL 工具执行。日期缺失时可以补充，任务 ID 保持一致。
 
@@ -34,21 +34,33 @@ Windows 可双击 `start.cmd`。默认地址为 `http://127.0.0.1:18765`；端�
 
 ```mermaid
 flowchart TD
-    Talk["店主提问或补充事实"] --> Main["主 Agent · 任务管理与意图路由"]
-    Main -->|事实查询| Query["受限查询计划 · 参数化 SQL"]
-    Main -->|深度归因 · 附门店记忆| Scope["归因子 Agent · 冻结交易与基线"]
-    Scope --> Inside["内部经营快扫 · 金额、现场、履约"]
-    Scope --> Outside["外部因素 Skill · 七类来源"]
-    Scope --> Knowledge["行业知识库 · BM25 与 BGE"]
-    Inside --> React["ReAct · 横纵下钻与同窗对照"]
-    Outside --> React
-    Knowledge --> React
-    React --> Answer["交叉核验 · 结论、建议或关键追问"]
-    Answer --> Memory["版本与经营经验"]
-    Answer -->|新增现场事实| Talk
-    Scan["主动轮询 · 结构化候选"] --> Deliver["主 Agent · 筛选与交付"]
-    Daily["打烊简报 Workflow"] --> Deliver
+    Owner["店主 · 提问、澄清或点击功能卡"] --> Main["主 Agent · 持久上下文、Task 管理、意图路由与触达筛选"]
+    StoreMemory["门店档案、现场事实、历史经验与偏好"] -->|按范围和有效期召回| Main
+
+    PollClock["后台定时扫描 · 默认关闭，启用后默认 15 分钟"] --> Scanner["Proactive · 数据检查与结构化候选"]
+    Scanner -->|候选事实、证据和建议| Main
+    Main -->|重要性筛选、去重、冷却和改写| Inbox["经营助手 · 结论、建议、澄清与证据入口"]
+
+    Main -->|事实查询| Fact["轻链路 · 提取范围与指标、参数化查询、无数据兜底"]
+    Fact --> Inbox
+    Main -->|深度归因：委派任务和门店记忆| Scope["归因子 Agent · 明确问题、日期、水位、范围与共享基线"]
+    Scope --> Internal["内部经营取证 · 金额贡献、公式、渠道、商品、活动与现场"]
+    Scope --> External["外部因素 Skill 与 Tool · 本地、周边、网络、竞品、天气、事件、节假日"]
+    Scope --> Knowledge["行业与门店长文本知识库 · BM25 / BGE"]
+    Internal --> Probes["三条候选分支轻量试探"]
+    External --> Probes
+    Knowledge --> Probes
+    Probes --> Primary["选主分支"] --> React["ReAct · 横向维度与纵向公式、影响因素交替下钻"]
+    React --> Verify["交叉验证 · 同窗、反证、证据等级与停止条件"] --> Inbox
+    Verify --> Experience["按 Task 沉淀经验卡 · 去重、核验与复用"]
+
+    DailyClock["打烊定时或店主请求"] --> Daily["打烊简报 Workflow · 取数、内外信息、预测、编辑校验与版本"] --> Inbox
+    WindClock["每日 06:00"] --> WindFeed["每日经营风向 · 前一日公开信息、来源与板块配置"] --> WindPage["风向信息流 · 搜索、收藏与来源链接"]
+    Owner -->|风向搜索或功能卡| WindTools["风向专用 Skill / Tool · 新品、竞品、优惠与供应商"] --> Inbox
+    BoardRefresh["店主刷新或页面自动刷新"] --> Dashboard["实时看板 · 经营快照与客流预测"]
 ```
+
+图中打烊简报和每日风向各有独立调度；事实查询不进入 ReAct。主 Agent 负责对话路由与主动候选筛选，数据提取、归因下钻和简报取数由对应链路完成。看板刷新只读取后端经营快照，不触发后台 Proactive 扫描。
 
 归因子 Agent 锁定日期、范围、数据水位和共享可比基线。内部快扫与现场事实读取、外部七类来源读取及行业知识检索并行。内部链路沿用诊断事务，能读取店主刚补充的事实；外部读取使用独立的只读连接。外部来源覆盖本地同行与消费、周边、网络、竞品、天气、活动和节假日。观察信号能作为候选，预报、排期和网络样本带来源限制进入背景记录。
 
