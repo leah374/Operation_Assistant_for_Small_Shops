@@ -10,6 +10,3 @@ results/*.guard
 *.log
 .venv/
 data/knowledge_runtime/
-
-# The portable launcher generates its own local demo state.
-/session/
