@@ -7,7 +7,14 @@
 *.md text eol=lf
 *.txt text eol=lf
 *.cmd text eol=crlf
+*.sh text eol=lf
+*.mp4 binary
+*.dll binary
+*.exe binary
+*.pyd binary
+*.zip binary
+runtime/LICENSE.txt -whitespace
 
-# Delivery documents and generated offline snapshots are not source code.
+# Product documentation and bundled offline replay are delivery artifacts.
 产品说明文档.html linguist-documentation
 demo/** linguist-generated

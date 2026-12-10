@@ -117,6 +117,11 @@ async function initChat(){
     conversation=next;
     conversationId=conversation.thread.id;
     renderChat(true);
+    const opening=conversation.messages.at(-1);
+    if(opening?.payload.delivery_opening){
+        const area=$('#messages'), card=document.getElementById(opening.id);
+        area.scrollTop+=card.getBoundingClientRect().top-area.getBoundingClientRect().top-6;
+    }
 }
 async function refreshChat(scroll=false,force=false){
     const threadId=conversationId,previous=conversation;
