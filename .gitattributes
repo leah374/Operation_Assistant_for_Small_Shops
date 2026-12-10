@@ -7,3 +7,7 @@
 *.md text eol=lf
 *.txt text eol=lf
 *.cmd text eol=crlf
+
+# Delivery documents and generated offline snapshots are not source code.
+产品说明文档.html linguist-documentation
+demo/** linguist-generated
